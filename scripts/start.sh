@@ -41,7 +41,7 @@ trap cleanup EXIT INT TERM
 (
   cd "$API_DIR"
   DATABASE_URL="$DATABASE_URL" ATLAS_ENV="$ATLAS_ENV" ATLAS_COOKIE_SECURE="$ATLAS_COOKIE_SECURE" \
-    "$VENV/bin/uvicorn" atlas_api.main:app --host 127.0.0.1 --port 8000
+    "$VENV/bin/uvicorn" atlas_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ) &
 API_PID=$!
 
