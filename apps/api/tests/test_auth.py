@@ -130,6 +130,49 @@ def test_login_throttle_blocks_repeated_failures(client: TestClient) -> None:
     assert blocked.status_code == 429
 
 
+def test_successful_login_resets_throttle(client: TestClient) -> None:
+    assert register(client).status_code == 201
+    client.cookies.clear()
+    for _ in range(4):
+        failed = client.post(
+            "/api/v1/auth/login",
+            json={"email": "ania@example.com", "password": "wrong-password-1"},
+            headers=csrf_headers(client),
+        )
+        assert failed.status_code == 401
+    ok = client.post(
+        "/api/v1/auth/login",
+        json={"email": "ania@example.com", "password": PASSWORD},
+        headers=csrf_headers(client),
+    )
+    assert ok.status_code == 200
+    client.cookies.clear()
+    again = client.post(
+        "/api/v1/auth/login",
+        json={"email": "ania@example.com", "password": "wrong-password-1"},
+        headers=csrf_headers(client),
+    )
+    assert again.status_code == 401
+
+
+def test_forwarded_for_does_not_bypass_throttle(client: TestClient) -> None:
+    assert register(client).status_code == 201
+    client.cookies.clear()
+    for index in range(5):
+        failed = client.post(
+            "/api/v1/auth/login",
+            json={"email": "ania@example.com", "password": "wrong-password-1"},
+            headers={**csrf_headers(client), "X-Forwarded-For": f"203.0.113.{index}"},
+        )
+        assert failed.status_code == 401
+    blocked = client.post(
+        "/api/v1/auth/login",
+        json={"email": "ania@example.com", "password": PASSWORD},
+        headers={**csrf_headers(client), "X-Forwarded-For": "203.0.113.99"},
+    )
+    assert blocked.status_code == 429
+
+
 def test_csrf_required_for_mutation(client: TestClient) -> None:
     response = client.post(
         "/api/v1/auth/register",

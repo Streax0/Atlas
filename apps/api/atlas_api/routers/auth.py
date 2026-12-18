@@ -89,9 +89,9 @@ def login(
     _: None = Depends(require_csrf),
 ) -> UserOut:
     email = normalize_email(str(payload.email))
-    ip = client_ip(
-        request.headers.get("X-Forwarded-For"), request.client.host if request.client else None
-    )
+    # Stage 1 binds throttle to the direct client address. A caller-supplied
+    # X-Forwarded-For value is ignored so it cannot reset the failure counter.
+    ip = client_ip(None, request.client.host if request.client else None)
     if throttle_locked(db, email, ip):
         raise HTTPException(
             status_code=429,
