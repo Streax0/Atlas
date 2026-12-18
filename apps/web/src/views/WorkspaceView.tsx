@@ -197,7 +197,12 @@ export function WorkspaceView({
       .map((folder) => (
         <li key={folder.id}>
           <div className="tree-row">
-            <span className="tree-name">{folder.name}</span>
+            <span className="tree-name">
+              <span className="tree-mark" aria-hidden="true">
+                ▾
+              </span>
+              {folder.name}
+            </span>
             <button
               type="button"
               className="row-action icon-button"

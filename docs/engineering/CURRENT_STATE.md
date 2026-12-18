@@ -10,7 +10,7 @@ LOOP: STOP
 | Aktywny slice | Stage 2 notes layout |
 | Branch / commit | cursor/stage-2-workspace-0a08; current layout not yet independently reviewed |
 | Środowisko | Linux; Node v22.24.0; Python 3.12.3; PostgreSQL 19.0 on 5432; Chrome present; Orca 46.1 installed |
-| Ostatni checkpoint | 2026-12-18: notes layout checked on login, register, and workspace, desktop and 390px. `./scripts/ci.sh` → `ci.sh: green`, 34 passed. Remote CI stays UNVERIFIED. |
+| Ostatni checkpoint | 2026-12-18: notes layout polished. Page menu opens under the page actions. At 390px the open page list replaces the editor until a page is chosen. `./scripts/ci.sh` → `ci.sh: green`, 34 passed. Remote CI stays UNVERIFIED. |
 | Blokady | Fresh review of the current layout is not done. Remote CI UNVERIFIED. Screen-reader speech UNVERIFIED. Merge token previously refused `origin pr merge`. |
 | Następny krok | Independent review of the current HEAD. Do not merge PR 1 or PR 2, and do not start Stage 3, until that review has no open critical or high finding. |
 

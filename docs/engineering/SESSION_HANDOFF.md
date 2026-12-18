@@ -5,7 +5,7 @@
 - **Wymagania:** AT-WS-001 through AT-WS-012 were VERIFIED on `29fdca6`. The current layout needs a fresh review before those rows are treated as current. Screen reader UNVERIFIED. Remote CI UNVERIFIED.
 - **Pliki:** `apps/web/src/views/WorkspaceView.tsx`, `PageEditor.tsx`, `styles.css`, `apps/api/atlas_api/documents.py`
 - **Komendy i wyniki:**
-  - Browser: login, sidebar tree, slash Escape removes `/`, bold click, `E=mc^2` rendered, invalid formula showed `Nie udało się wyświetlić formuły.`, code block `print(1)`, page link opened the target page, search hit for `Drugi akapit` after bold, narrow 390px
+  - Browser: login, sidebar tree, slash Escape removes `/`, bold click, `E=mc^2` rendered, invalid formula showed `Nie udało się wyświetlić formuły.`, code block `print(1)`, page link opened the target page, search hit for `Drugi akapit` after bold, page menu under the actions, narrow 390px page list hides the editor until a page is chosen
   - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/modern-*.png`
   - `./scripts/ci.sh` → `ci.sh: green`, 34 passed
 - **Błędy:** none in the layout browser pass. Origin CI still unverified. Orca speech was not observed.

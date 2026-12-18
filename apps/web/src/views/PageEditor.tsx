@@ -585,6 +585,90 @@ export function PageEditor({
           ···
         </button>
       </div>
+      {pageMenu ? (
+        <div id="page-menu" className="page-menu">
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              if (!pageRef.current) return;
+              void undoPage(pageRef.current.id, pageRef.current.version)
+                .then((next) => {
+                  applyServer(next);
+                  onSaved();
+                })
+                .catch((err: ApiError) => {
+                  if (err.code === "version_conflict" && err.current) {
+                    showConflict(err.current);
+                    return;
+                  }
+                  setError(err.message || t("state.error"));
+                });
+            }}
+          >
+            {t("editor.undo")}
+          </button>
+          <section aria-labelledby="backlinks-title">
+            <h2 id="backlinks-title">{t("editor.backlinks")}</h2>
+            {page.backlinks.length === 0 ? (
+              <p className="empty">{t("editor.noBacklinks")}</p>
+            ) : (
+              <ul>
+                {page.backlinks.map((item) => (
+                  <li key={item.page_id}>
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() => onOpenPage(item.page_id)}
+                    >
+                      {item.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="versions-title">
+            <h2 id="versions-title">{t("editor.versions")}</h2>
+            <ol>
+              {versions.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    {t("editor.version")} {item.version}: {item.title}
+                  </span>
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => {
+                      if (!pageRef.current) return;
+                      void restoreVersion(
+                        pageRef.current.id,
+                        item.id,
+                        pageRef.current.version,
+                      )
+                        .then((next) => {
+                          applyServer(next);
+                          onSaved();
+                          return getVersions(next.id);
+                        })
+                        .then(setVersions)
+                        .catch((err: ApiError) => {
+                          if (err.code === "version_conflict" && err.current) {
+                            showConflict(err.current);
+                            return;
+                          }
+                          setError(err.message || t("state.error"));
+                        });
+                    }}
+                  >
+                    {t("editor.restoreVersion")}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      ) : null}
       <input
         id="page-title"
         className="page-title"
@@ -790,90 +874,6 @@ export function PageEditor({
       >
         <EditorContent editor={editor} />
       </div>
-      {pageMenu ? (
-        <div id="page-menu" className="page-menu">
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              if (!pageRef.current) return;
-              void undoPage(pageRef.current.id, pageRef.current.version)
-                .then((next) => {
-                  applyServer(next);
-                  onSaved();
-                })
-                .catch((err: ApiError) => {
-                  if (err.code === "version_conflict" && err.current) {
-                    showConflict(err.current);
-                    return;
-                  }
-                  setError(err.message || t("state.error"));
-                });
-            }}
-          >
-            {t("editor.undo")}
-          </button>
-          <section aria-labelledby="backlinks-title">
-            <h2 id="backlinks-title">{t("editor.backlinks")}</h2>
-            {page.backlinks.length === 0 ? (
-              <p className="empty">{t("editor.noBacklinks")}</p>
-            ) : (
-              <ul>
-                {page.backlinks.map((item) => (
-                  <li key={item.page_id}>
-                    <button
-                      type="button"
-                      className="quiet"
-                      onClick={() => onOpenPage(item.page_id)}
-                    >
-                      {item.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section aria-labelledby="versions-title">
-            <h2 id="versions-title">{t("editor.versions")}</h2>
-            <ol>
-              {versions.map((item) => (
-                <li key={item.id}>
-                  <span>
-                    {t("editor.version")} {item.version}: {item.title}
-                  </span>
-                  <button
-                    type="button"
-                    className="quiet"
-                    onClick={() => {
-                      if (!pageRef.current) return;
-                      void restoreVersion(
-                        pageRef.current.id,
-                        item.id,
-                        pageRef.current.version,
-                      )
-                        .then((next) => {
-                          applyServer(next);
-                          onSaved();
-                          return getVersions(next.id);
-                        })
-                        .then(setVersions)
-                        .catch((err: ApiError) => {
-                          if (err.code === "version_conflict" && err.current) {
-                            showConflict(err.current);
-                            return;
-                          }
-                          setError(err.message || t("state.error"));
-                        });
-                    }}
-                  >
-                    {t("editor.restoreVersion")}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
-      ) : null}
     </section>
   );
 }
