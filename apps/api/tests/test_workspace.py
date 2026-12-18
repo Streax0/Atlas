@@ -166,6 +166,12 @@ def test_autosave_retry_keeps_acknowledged_text(client: TestClient) -> None:
     loaded = client.get(f"/api/v1/pages/{page_id}")
     assert loaded.json()["plain_text"] == "Tekst zapisany"
     assert loaded.json()["version"] == 2
+    later = _save(client, page_id, 2, "Notatka", "nowszy zapis", "retry-key-02")
+    assert later.status_code == 200
+    stale_replay = _save(client, page_id, 1, "Notatka", "Tekst zapisany", "retry-key-01")
+    assert stale_replay.status_code == 409
+    assert stale_replay.json()["code"] == "version_conflict"
+    assert stale_replay.json()["current"]["plain_text"] == "nowszy zapis"
 
 
 def test_two_writers_get_explicit_conflict(client: TestClient) -> None:
@@ -285,6 +291,7 @@ def test_search_owner_filter_empty_and_miss(client: TestClient) -> None:
     hit = client.get("/api/v1/search", params={"q": "całka"})
     assert hit.status_code == 200
     assert hit.json()["hits"][0]["page_id"] == page_id
+    assert "<b>" not in hit.json()["hits"][0]["snippet"]
     miss = client.get("/api/v1/search", params={"q": "nieistniejacyterminxyz"})
     assert miss.status_code == 200
     assert miss.json()["hits"] == []
@@ -300,6 +307,30 @@ def test_search_owner_filter_empty_and_miss(client: TestClient) -> None:
     assert other.status_code == 200
     assert other.json()["hits"] == []
     assert page_id not in other.text
+
+
+def test_folder_restore_keeps_earlier_trash_and_shared_placement(client: TestClient) -> None:
+    _register(client, "trash-rules@example.com")
+    folder_a = _post(client, "/api/v1/folders", {"name": "Folder A"}).json()["id"]
+    folder_b = _post(client, "/api/v1/folders", {"name": "Folder B"}).json()["id"]
+    early = _post(client, "/api/v1/pages", {"title": "Wczesny kosz", "folder_id": folder_a}).json()[
+        "id"
+    ]
+    shared = _post(client, "/api/v1/pages", {"title": "Wspólna", "folder_id": folder_a}).json()[
+        "id"
+    ]
+    placed = _post(client, f"/api/v1/pages/{shared}/placements", {"folder_id": folder_b})
+    assert placed.status_code == 200
+    assert client.delete(f"/api/v1/pages/{early}", headers=csrf_headers(client)).status_code == 200
+    trashed = client.delete(f"/api/v1/folders/{folder_a}", headers=csrf_headers(client))
+    assert trashed.status_code == 200
+    kept = client.get(f"/api/v1/pages/{shared}")
+    assert kept.status_code == 200
+    assert kept.json()["folder_id"] == folder_b
+    restored = _post(client, f"/api/v1/folders/{folder_a}/restore")
+    assert restored.status_code == 200
+    assert client.get(f"/api/v1/pages/{early}").status_code == 404
+    assert client.get(f"/api/v1/pages/{shared}").status_code == 200
 
 
 def test_invalid_document_and_folder_cycle_rejected(client: TestClient) -> None:

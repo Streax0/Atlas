@@ -50,6 +50,7 @@ export function WorkspaceView({
   const [folderName, setFolderName] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [parentFolder, setParentFolder] = useState("");
+  const [parentPage, setParentPage] = useState("");
   const [selectedPage, setSelectedPage] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchResult | null>(null);
@@ -125,7 +126,12 @@ export function WorkspaceView({
     event.preventDefault();
     if (!pageTitle.trim()) return;
     try {
-      const page = await createPage(pageTitle.trim(), parentFolder || null);
+      const page = await createPage(
+        pageTitle.trim(),
+        parentFolder || null,
+        parentPage || null,
+      );
+      setParentPage("");
       setPageTitle("");
       setSelectedPage(page.id);
       await reload();
@@ -224,66 +230,72 @@ export function WorkspaceView({
       ));
   }
 
-  function renderPages(folderId: string | null) {
-    return pagesInFolder(folderId).map((page) => (
-      <li key={`${folderId ?? "root"}-${page.id}`}>
-        <button type="button" onClick={() => setSelectedPage(page.id)}>
-          {page.title}
-        </button>
-        <label className="inline-label">
-          {t("workspace.movePage")}
-          <select
-            aria-label={`${t("workspace.movePage")} ${page.title}`}
-            value={page.folder_id ?? ""}
-            onChange={(event) => {
-              void movePage(page.id, event.target.value || null)
-                .then(reload)
+  function renderPages(
+    folderId: string | null,
+    parentId: string | null = null,
+  ) {
+    return pagesInFolder(folderId)
+      .filter((page) => page.parent_page_id === parentId)
+      .map((page) => (
+        <li key={`${folderId ?? "root"}-${page.id}`}>
+          <button type="button" onClick={() => setSelectedPage(page.id)}>
+            {page.title}
+          </button>
+          <label className="inline-label">
+            {t("workspace.movePage")}
+            <select
+              aria-label={`${t("workspace.movePage")} ${page.title}`}
+              value={page.folder_id ?? ""}
+              onChange={(event) => {
+                void movePage(page.id, event.target.value || null)
+                  .then(reload)
+                  .catch((err: ApiError) => handleError(err));
+              }}
+            >
+              <option value="">{t("workspace.root")}</option>
+              {(tree?.folders ?? []).map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="inline-label">
+            {t("workspace.placePage")}
+            <select
+              aria-label={`${t("workspace.placePage")} ${page.title}`}
+              defaultValue=""
+              onChange={(event) => {
+                if (!event.target.value) return;
+                void placePage(page.id, event.target.value)
+                  .then(reload)
+                  .catch((err: ApiError) => handleError(err));
+              }}
+            >
+              <option value="">{t("workspace.chooseFolder")}</option>
+              {(tree?.folders ?? []).map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              void trashPage(page.id)
+                .then(() => {
+                  if (selectedPage === page.id) setSelectedPage(null);
+                  return reload();
+                })
                 .catch((err: ApiError) => handleError(err));
             }}
           >
-            <option value="">{t("workspace.root")}</option>
-            {(tree?.folders ?? []).map((folder) => (
-              <option key={folder.id} value={folder.id}>
-                {folder.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="inline-label">
-          {t("workspace.placePage")}
-          <select
-            aria-label={`${t("workspace.placePage")} ${page.title}`}
-            defaultValue=""
-            onChange={(event) => {
-              if (!event.target.value) return;
-              void placePage(page.id, event.target.value)
-                .then(reload)
-                .catch((err: ApiError) => handleError(err));
-            }}
-          >
-            <option value="">{t("workspace.chooseFolder")}</option>
-            {(tree?.folders ?? []).map((folder) => (
-              <option key={folder.id} value={folder.id}>
-                {folder.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          onClick={() => {
-            void trashPage(page.id)
-              .then(() => {
-                if (selectedPage === page.id) setSelectedPage(null);
-                return reload();
-              })
-              .catch((err: ApiError) => handleError(err));
-          }}
-        >
-          {t("workspace.trashPage")}
-        </button>
-      </li>
-    ));
+            {t("workspace.trashPage")}
+          </button>
+          <ul>{renderPages(folderId, page.id)}</ul>
+        </li>
+      ));
   }
 
   const empty =
@@ -359,6 +371,19 @@ export function WorkspaceView({
                   value={pageTitle}
                   onChange={setPageTitle}
                 />
+                <label htmlFor="page-parent">{t("workspace.parentPage")}</label>
+                <select
+                  id="page-parent"
+                  value={parentPage}
+                  onChange={(event) => setParentPage(event.target.value)}
+                >
+                  <option value="">{t("workspace.noParentPage")}</option>
+                  {(tree?.pages ?? []).map((page) => (
+                    <option key={page.id} value={page.id}>
+                      {page.title}
+                    </option>
+                  ))}
+                </select>
                 <button type="submit" disabled={offline || !pageTitle.trim()}>
                   {t("workspace.addPage")}
                 </button>
@@ -462,6 +487,7 @@ export function WorkspaceView({
                   onSaved={() => {
                     void reload().catch((err: ApiError) => handleError(err));
                   }}
+                  onOpenPage={setSelectedPage}
                 />
               ) : (
                 <p className="empty">{t("workspace.pickPage")}</p>

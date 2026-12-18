@@ -31,6 +31,7 @@ type PageEditorProps = {
   offline: boolean;
   onDenied: () => void;
   onSaved: () => void;
+  onOpenPage: (pageId: string) => void;
 };
 
 function statusText(state: SaveState): string {
@@ -47,6 +48,7 @@ export function PageEditor({
   offline,
   onDenied,
   onSaved,
+  onOpenPage,
 }: PageEditorProps) {
   const [page, setPage] = useState<PageDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -65,6 +67,7 @@ export function PageEditor({
   const dirty = useRef(false);
   const saveKey = useRef<string | null>(null);
   const applying = useRef(false);
+  const baseVersion = useRef(1);
 
   const editor = useEditor({
     extensions: [
@@ -102,7 +105,7 @@ export function PageEditor({
     const draft = {
       title: titleRef.current,
       content: editor.getJSON() as Record<string, unknown>,
-      baseVersion: pageRef.current.version,
+      baseVersion: baseVersion.current,
       idempotencyKey: saveKey.current,
     };
     writeDraft(pageId, draft);
@@ -131,7 +134,7 @@ export function PageEditor({
     const draft = {
       title: titleRef.current,
       content: editor.getJSON() as Record<string, unknown>,
-      baseVersion: current.version,
+      baseVersion: baseVersion.current,
       idempotencyKey: saveKey.current,
     };
     writeDraft(pageId, draft);
@@ -149,6 +152,7 @@ export function PageEditor({
         content: draft.content,
       });
       pageRef.current = saved;
+      baseVersion.current = saved.version;
       setPage(saved);
       const unchanged =
         titleRef.current === draft.title &&
@@ -214,8 +218,15 @@ export function PageEditor({
         applying.current = false;
         dirty.current = Boolean(draft);
         saveKey.current = draft?.idempotencyKey ?? null;
-        setSaveState(draft ? "saving" : "saved");
+        baseVersion.current = draft?.baseVersion ?? loaded.version;
         setVersions(await getVersions(pageId));
+        if (draft && draft.baseVersion !== loaded.version) {
+          conflictRef.current = loaded;
+          setConflict(loaded);
+          setSaveState("conflict");
+          return;
+        }
+        setSaveState(draft ? "saving" : "saved");
         if (draft) {
           void flushSave();
         }
@@ -245,6 +256,13 @@ export function PageEditor({
   }, [offline, pageId]);
 
   useEffect(() => {
+    if (!conflict) return;
+    const button =
+      document.querySelector<HTMLButtonElement>(".conflict button");
+    button?.focus();
+  }, [conflict]);
+
+  useEffect(() => {
     const retry = window.setInterval(() => {
       if (dirty.current && navigator.onLine && !conflictRef.current) {
         void flushSave();
@@ -255,6 +273,7 @@ export function PageEditor({
 
   function applyServer(next: PageDetail) {
     pageRef.current = next;
+    baseVersion.current = next.version;
     setPage(next);
     titleRef.current = next.title;
     setTitle(next.title);
@@ -274,6 +293,7 @@ export function PageEditor({
     pageRef.current = { ...conflict };
     dirty.current = true;
     saveKey.current = newIdempotencyKey();
+    baseVersion.current = conflict.version;
     pageRef.current = { ...conflict };
     writeDraft(pageId, {
       title: titleRef.current,
@@ -382,7 +402,13 @@ export function PageEditor({
         </button>
         <button
           type="button"
-          onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
+          onClick={() =>
+            editor
+              ?.chain()
+              .focus()
+              .insertContent({ type: "codeBlock", content: [] })
+              .run()
+          }
         >
           {t("editor.code")}
         </button>
@@ -478,7 +504,30 @@ export function PageEditor({
           {t("editor.insertLink")}
         </button>
       </div>
-      <EditorContent editor={editor} />
+      <div
+        onClick={(event) => {
+          const target = (event.target as HTMLElement).closest(
+            "[data-page-link]",
+          );
+          const linked = target?.getAttribute("data-page-link");
+          if (linked) {
+            onOpenPage(linked);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          const target = (event.target as HTMLElement).closest(
+            "[data-page-link]",
+          );
+          const linked = target?.getAttribute("data-page-link");
+          if (linked) {
+            event.preventDefault();
+            onOpenPage(linked);
+          }
+        }}
+      >
+        <EditorContent editor={editor} />
+      </div>
       <section aria-labelledby="backlinks-title">
         <h2 id="backlinks-title">{t("editor.backlinks")}</h2>
         {page.backlinks.length === 0 ? (

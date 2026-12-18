@@ -46,6 +46,8 @@ export const pl = {
   "workspace.addFolder": "Dodaj folder",
   "workspace.pageTitle": "Tytuł strony",
   "workspace.addPage": "Dodaj stronę",
+  "workspace.parentPage": "Strona nadrzędna",
+  "workspace.noParentPage": "Bez strony nadrzędnej",
   "workspace.renameFolder": "Zmień nazwę folderu",
   "workspace.trashFolder": "Przenieś folder do kosza",
   "workspace.moveFolder": "Przenieś folder",

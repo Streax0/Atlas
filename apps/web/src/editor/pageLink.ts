@@ -24,6 +24,8 @@ export const PageLink = Node.create({
       mergeAttributes(HTMLAttributes, {
         "data-page-link": node.attrs.pageId,
         class: "page-link",
+        role: "link",
+        tabindex: "0",
       }),
       node.attrs.label,
     ];

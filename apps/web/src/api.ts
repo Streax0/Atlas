@@ -232,8 +232,13 @@ export function restoreFolder(id: string): Promise<Folder> {
 export function createPage(
   title: string,
   folderId: string | null,
+  parentPageId: string | null = null,
 ): Promise<PageDetail> {
-  return mutate<PageDetail>("/api/v1/pages", { title, folder_id: folderId });
+  return mutate<PageDetail>("/api/v1/pages", {
+    title,
+    folder_id: folderId,
+    parent_page_id: parentPageId,
+  });
 }
 
 export function savePage(

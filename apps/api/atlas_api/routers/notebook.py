@@ -349,7 +349,27 @@ def trash_folder(
         )
     ).all()
     for page in pages:
+        remaining = db.scalar(
+            select(PagePlacement).where(
+                PagePlacement.page_id == page.id,
+                PagePlacement.user_id == user.id,
+                PagePlacement.folder_id.notin_(ids),
+            )
+        )
+        if remaining is not None:
+            live_folder = db.scalar(
+                select(Folder).where(
+                    Folder.id == remaining.folder_id,
+                    Folder.user_id == user.id,
+                    Folder.deleted_at.is_(None),
+                )
+            )
+            if live_folder is not None:
+                page.folder_id = live_folder.id
+                db.delete(remaining)
+                continue
         page.deleted_at = now
+        page.trash_folder_id = folder.id
     db.commit()
     db.refresh(folder)
     return _folder_out(folder)
@@ -372,12 +392,21 @@ def restore_folder(
         if parent is not None and parent.deleted_at is not None:
             raise _bad("Najpierw przywróć folder nadrzędny.")
     ids = _descendant_folder_ids(db, user, folder.id)
+    stamp = folder.deleted_at
     folders = db.scalars(select(Folder).where(Folder.user_id == user.id, Folder.id.in_(ids))).all()
     for item in folders:
-        item.deleted_at = None
-    pages = db.scalars(select(Page).where(Page.user_id == user.id, Page.folder_id.in_(ids))).all()
+        if item.deleted_at == stamp:
+            item.deleted_at = None
+    pages = db.scalars(
+        select(Page).where(
+            Page.user_id == user.id,
+            Page.trash_folder_id == folder.id,
+            Page.deleted_at.is_not(None),
+        )
+    ).all()
     for page in pages:
         page.deleted_at = None
+        page.trash_folder_id = None
     db.commit()
     db.refresh(folder)
     return _folder_out(folder)
@@ -449,6 +478,8 @@ def save_page(
     if receipt is not None:
         if receipt.page_id != page.id:
             raise _bad("Klucz zapisu należy do innej strony.")
+        if receipt.result_version != page.version:
+            raise _conflict(db, page)
         db.commit()
         return _page_out(db, page)
     if page.version != payload.base_version:
@@ -537,6 +568,7 @@ def restore_page(
         if folder is not None and folder.deleted_at is not None:
             raise _bad("Najpierw przywróć folder tej strony.")
     page.deleted_at = None
+    page.trash_folder_id = None
     db.commit()
     db.refresh(page)
     return _page_out(db, page)
@@ -688,7 +720,7 @@ def search_pages(
                        'simple',
                        plain_text,
                        plainto_tsquery('simple', unaccent(:query)),
-                       'MaxFragments=1, MaxWords=18, MinWords=5'
+                       'StartSel="", StopSel="", MaxFragments=1, MaxWords=18, MinWords=5'
                    ) AS snippet
             FROM pages
             WHERE user_id = :user_id

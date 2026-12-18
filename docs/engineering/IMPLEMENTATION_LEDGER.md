@@ -62,7 +62,7 @@ Stage 1 decision 2026-12-18: no external CI account. Local `./scripts/ci.sh` and
 | Screen reader | Orca pass | UNVERIFIED | 2026-12-18 `timeout 8s orca --replace` stayed running until the process was stopped | No Stage 2 speech was observed |
 | Remote CI | Origin checks | UNVERIFIED | Stage 1 PR #1 previously returned `No checks reported.` | No external CI account was created |
 
-Independent review of Stage 2 is still required before these rows become VERIFIED.
+Independent review of `071f32d` failed with H1 stale-draft overwrite and H2 idempotency replay. Fixes are in the working tree: reload with an older draft base version shows `Konflikt zapisu` and leaves the newer server text; replaying an old idempotency key after a later save returns 409. Local `./scripts/ci.sh` → `ci.sh: green`, 33 passed. A fresh review of the new HEAD is required before these rows become VERIFIED.
 
 ## Self-critique Stage 2
 
