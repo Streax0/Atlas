@@ -13,7 +13,7 @@ from atlas_api.config import get_settings
 from atlas_api.db import database_ready
 from atlas_api.errors import http_exception_handler, validation_exception_handler
 from atlas_api.logging_setup import configure_logging
-from atlas_api.routers import auth, notebook, workspaces
+from atlas_api.routers import ai, auth, notebook, workspaces
 
 configure_logging()
 logger = logging.getLogger("atlas.api")
@@ -95,6 +95,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(workspaces.router)
     app.include_router(notebook.router)
+    app.include_router(ai.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str]:

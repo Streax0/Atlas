@@ -27,6 +27,7 @@ import { Banner } from "../components/Banner";
 import { Field } from "../components/Field";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { t } from "../i18n";
+import { AiSettings } from "./AiSettings";
 import { PageEditor } from "./PageEditor";
 
 type WorkspaceViewProps = {
@@ -66,6 +67,7 @@ export function WorkspaceView({
     id: string;
     name: string;
   } | null>(null);
+  const [showAi, setShowAi] = useState(false);
 
   const handleError = useCallback(
     (err: ApiError) => {
@@ -106,6 +108,16 @@ export function WorkspaceView({
     };
   }, [handleError, reload]);
 
+  useEffect(() => {
+    if (!tree || selectedPage) return;
+    const pageId = new URLSearchParams(window.location.search).get("page");
+    if (pageId && tree.pages.some((page) => page.id === pageId)) {
+      setSelectedPage(pageId);
+    } else if (pageId) {
+      rememberPage(null);
+    }
+  }, [tree, selectedPage]);
+
   async function handleRename(event: FormEvent) {
     event.preventDefault();
     if (!workspace || !name.trim()) return;
@@ -145,8 +157,7 @@ export function WorkspaceView({
       setParentPage("");
       setPageTitle("");
       setComposer(null);
-      setSelectedPage(page.id);
-      setSidebarOpen(false);
+      openPage(page.id);
       await reload();
     } catch (err) {
       handleError(err as ApiError);
@@ -185,10 +196,19 @@ export function WorkspaceView({
     return [...direct, ...placed.filter((page) => !seen.has(page.id))];
   }
 
+  function rememberPage(pageId: string | null) {
+    const url = new URL(window.location.href);
+    if (pageId) url.searchParams.set("page", pageId);
+    else url.searchParams.delete("page");
+    window.history.replaceState(null, "", url);
+  }
+
   function openPage(pageId: string) {
+    setShowAi(false);
     setSelectedPage(pageId);
     setSidebarOpen(false);
     setMenuId(null);
+    rememberPage(pageId);
   }
 
   function renderFolders(parentId: string | null, folders: Folder[]) {
@@ -387,7 +407,10 @@ export function WorkspaceView({
                 onClick={() => {
                   void trashPage(page.id)
                     .then(() => {
-                      if (selectedPage === page.id) setSelectedPage(null);
+                      if (selectedPage === page.id) {
+                        setSelectedPage(null);
+                        rememberPage(null);
+                      }
                       setMenuId(null);
                       return reload();
                     })
@@ -652,6 +675,19 @@ export function WorkspaceView({
         ) : null}
         <div className="sidebar-foot">
           <p className="who">{email}</p>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setShowAi(true);
+              setSearch(null);
+              setSearchError(null);
+              setShowTrash(false);
+              setSidebarOpen(false);
+            }}
+          >
+            {t("ai.open")}
+          </button>
           <ThemeSwitch />
           <button
             type="button"
@@ -667,7 +703,14 @@ export function WorkspaceView({
         {loading ? <Banner tone="info">{t("state.loading")}</Banner> : null}
         {error ? <Banner tone="error">{error}</Banner> : null}
         {success ? <Banner tone="success">{success}</Banner> : null}
-        {!loading && workspace ? (
+        {!loading && workspace && showAi ? (
+          <AiSettings
+            offline={offline}
+            onDenied={onDenied}
+            onClose={() => setShowAi(false)}
+          />
+        ) : null}
+        {!loading && workspace && !showAi ? (
           selectedPage && tree ? (
             <PageEditor
               pageId={selectedPage}

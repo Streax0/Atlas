@@ -22,6 +22,7 @@ import {
 import { QuietBlockMath, QuietInlineMath } from "../editor/formulaNodes";
 import { PageLink } from "../editor/pageLink";
 import { t } from "../i18n";
+import { AiProposalPanel } from "./AiProposalPanel";
 
 type SaveState = "saved" | "saving" | "offline" | "conflict" | "error";
 type MenuMode = "slash" | "plus" | "formula" | "link" | null;
@@ -733,7 +734,25 @@ export function PageEditor({
             setSlashIndex(0);
           }}
         >
-          +
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect
+              x="2.4"
+              y="2.4"
+              width="11.2"
+              height="11.2"
+              rx="2.4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M8 5.2v5.6M5.2 8h5.6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -743,7 +762,16 @@ export function PageEditor({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => moveBlock(-1)}
         >
-          ↑
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4 10.2 8 6.2l4 4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -753,7 +781,16 @@ export function PageEditor({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => moveBlock(1)}
         >
-          ↓
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4 5.8 8 9.8l4-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -763,7 +800,16 @@ export function PageEditor({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => deleteBlock()}
         >
-          ×
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3.6 5h8.8M6.2 5V3.8h3.6V5M5.2 5l.5 7.2h4.6L10.8 5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       </div>
       {menu === "slash" || menu === "plus" ? (
@@ -874,6 +920,15 @@ export function PageEditor({
       >
         <EditorContent editor={editor} />
       </div>
+      <AiProposalPanel
+        page={page}
+        offline={offline}
+        onDenied={onDenied}
+        onPage={(next) => {
+          applyServer(next);
+          onSaved();
+        }}
+      />
     </section>
   );
 }

@@ -28,6 +28,12 @@ def reset_engine() -> None:
     get_settings.cache_clear()
 
 
+def session_factory() -> sessionmaker[Session]:
+    get_engine()
+    assert _SessionLocal is not None
+    return _SessionLocal
+
+
 def get_session() -> Generator[Session, None, None]:
     get_engine()
     assert _SessionLocal is not None

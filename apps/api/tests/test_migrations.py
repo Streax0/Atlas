@@ -42,6 +42,10 @@ def test_migration_upgrade_and_rollback_on_empty_database() -> None:
         "page_links",
         "page_placements",
         "page_save_receipts",
+        "ai_provider_configs",
+        "ai_requests",
+        "usage_ledger",
+        "ai_proposals",
     } <= tables
     inspector = inspect(engine)
     for table in (
@@ -55,6 +59,10 @@ def test_migration_upgrade_and_rollback_on_empty_database() -> None:
         "page_links",
         "page_placements",
         "page_save_receipts",
+        "ai_provider_configs",
+        "ai_requests",
+        "usage_ledger",
+        "ai_proposals",
     ):
         columns = {column["name"]: column for column in inspector.get_columns(table)}
         assert "user_id" in columns

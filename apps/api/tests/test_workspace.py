@@ -309,6 +309,47 @@ def test_search_owner_filter_empty_and_miss(client: TestClient) -> None:
     assert page_id not in other.text
 
 
+def test_search_snippet_hides_formula_and_code_source(client: TestClient) -> None:
+    _register(client, "search-formula@example.com")
+    page_id = _post(client, "/api/v1/pages", {"title": "Wzory"}).json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "base_version": 1,
+            "idempotency_key": "search-formula-01",
+            "title": "Wzory",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [{"type": "text", "text": "Energia spoczynkowa"}],
+                    },
+                    {"type": "blockMath", "attrs": {"latex": "E=mc^2"}},
+                    {"type": "blockMath", "attrs": {"latex": "\\notacommand{"}},
+                    {
+                        "type": "codeBlock",
+                        "content": [{"type": "text", "text": "print(1)"}],
+                    },
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    hit = client.get("/api/v1/search", params={"q": "Energia"})
+    assert hit.status_code == 200
+    snippet = hit.json()["hits"][0]["snippet"]
+    assert "Energia spoczynkowa" in snippet
+    assert "\\notacommand" not in snippet
+    assert "print(1)" not in snippet
+    assert "Nie udało się wyświetlić formuły." in snippet
+    code_hit = client.get("/api/v1/search", params={"q": "print"})
+    assert code_hit.status_code == 200
+    assert code_hit.json()["hits"][0]["page_id"] == page_id
+    assert "print(1)" not in code_hit.json()["hits"][0]["snippet"]
+
+
 def test_search_keeps_a_word_split_by_bold(client: TestClient) -> None:
     _register(client, "search-bold@example.com")
     page_id = _post(client, "/api/v1/pages", {"title": "Ruch"}).json()["id"]

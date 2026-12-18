@@ -47,4 +47,19 @@ JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a
 | POST | `/api/v1/pages/{id}/undo` | session + CSRF | previous version becomes a new version |
 | POST | `/api/v1/pages/{id}/placements` | session + CSRF | second folder reference, same page id |
 | GET | `/api/v1/trash` | session | caller trash only |
-| GET | `/api/v1/search?q=` | session | owner filter in SQL; empty query 422 |
+| GET | `/api/v1/search?q=` | session | owner filter in SQL; empty query 422; snippet is readable page text, with the formula error instead of invalid formula source, and without code-block source |
+
+## Stage 3 endpoints
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/ai/settings` | session | consent, key last4, blank spend cap, provider capabilities; never the key |
+| PUT | `/api/v1/ai/settings` | session + CSRF | consent, key, optional monthly cap in micros |
+| GET | `/api/v1/ai/usage` | session | caller ledger only; snapshot `gpt-4o-mini-*` is priced; unknown model stores null cost |
+| POST | `/api/v1/ai/proposals` | session + CSRF | 202; 403 when consent is off; no provider call; 429 when a set cap sees spend, an unpriced row, or a request that is still running |
+| GET | `/api/v1/ai/requests/{id}` | session | status and proposal when complete |
+| POST | `/api/v1/ai/requests/{id}/cancel` | session + CSRF | marks a running request for cancel and closes an in-flight provider socket |
+| GET | `/api/v1/ai/proposals/{id}` | session | diff for the owner |
+| POST | `/api/v1/ai/proposals/{id}/accept` | session + CSRF | writes a new page version; formula, code, and link blocks stay on the page |
+| POST | `/api/v1/ai/proposals/{id}/reject` | session + CSRF | leaves the page unchanged |
+| POST | `/api/v1/ai/proposals/{id}/undo` | session + CSRF | restores the base document as a new version |
