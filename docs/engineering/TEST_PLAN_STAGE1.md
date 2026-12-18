@@ -49,4 +49,7 @@ Recorded again 2026-12-18 on code HEAD `8007ed6`.
 - browser: login, register, validation, workspace, logout, desktop 1280 and narrow 390; screenshots in `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/`
 - axe-core 4.14.1, tags wcag2a/wcag2aa/wcag21aa/wcag22aa: 0 violations on login, register, register validation, and workspace, desktop and narrow
 - keyboard: skip link, email, password, submit, mode switch; visible focus observed
-- independent review 4: PASS, no critical or high finding
+- independent review 4: PASS on `8007ed6`, no critical or high finding
+- `origin pr checks 1` → `No checks reported.`, exit 1. Remote CI UNVERIFIED.
+- license inventory recorded in the ledger
+- Orca 46.1 did not announce the Stage 1 views. Screen reader UNVERIFIED.

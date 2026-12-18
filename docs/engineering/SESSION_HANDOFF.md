@@ -1,28 +1,27 @@
 # Session Handoff
 
-- **Data / sesja:** 2026-12-18 Stage 1 close-out
-- **Etap i slice:** Stage 1 slices 1.1–1.5 done. Stop at the Stage 1 boundary.
-- **Wymagania:** AT-BOOT-001…006, AT-AUTH-001…005, AT-DATA-001, AT-DATA-003, AT-DATA-004, AT-UX-001…004, AT-SEC-002. Evidence is in `IMPLEMENTATION_LEDGER.md`.
-- **Pliki:** `apps/api`, `apps/web`, `scripts/`, CI workflows, engineering docs
+- **Data / sesja:** 2026-12-18 Stage 1 remains open
+- **Etap i slice:** Stage 1 boundary. Stage 2 not started.
+- **Wymagania:** Stage 1 rows are in `REQUIREMENTS_TRACEABILITY.md`. AT-BOOT-004 is UNVERIFIED because remote CI did not run.
+- **Pliki:** `apps/api`, `apps/web`, `scripts/`, `.github/workflows/ci.yml`, `.depot/workflows/ci.yml`, engineering docs
 - **Komendy i wyniki:**
-  - `./scripts/ci.sh` → exit 0, `ci.sh: green`, 25 passed, `secret-scan: clean`, `audit-forbidden: clean`
-  - live `./scripts/start.sh`: `/health` 200, `/ready` 200, UI `:5173` 200
-  - clean clone of `6aff24b` at `/tmp/atlas-clean-stage1`, `./scripts/start.sh` → UI 200, `/health` 200, `/ready` 200
-  - `sudo pg_ctlcluster 19 main stop` → `/ready` 503 `not_ready`, `/health` 200; start cluster → `/ready` 200
-  - migration test upgrades and downgrades `atlas_migrate`
-  - browser: login, register, validation, workspace, logout; desktop 1280 and narrow 390; Polish `lang=pl`
-  - axe-core 4.14.1 on those views: 0 violations
-  - independent review 4 on `8007ed6`: PASS, no critical or high finding
-- **Błędy:** typescript-eslint does not support the TS 7 API; `tsc` 7.1.2 runs beside `@typescript/typescript6` 6.0.2. Screen reader was not available. Origin checks on PR #1 were empty, so remote CI is UNVERIFIED and `stage-1-done` is not tagged.
-- **Commit / hash:** evidence commit `6aff24b`; this handoff commit follows it
-- **Samokrytyka:** `/ready` unit test uses an unreachable URL; the live stop/start drill is the DB-outage evidence. CSRF challenges are not swept. Default workspace name is a server literal. TestClient does not exercise Uvicorn proxy headers; the live `--no-proxy-headers` check does. Screen-reader pass and license scan were not done.
+  - `origin pr checks 1` → `No checks reported.`, exit 1, head was `45983f7` before this handoff commit
+  - `cursor-origin checks_read` on PR #1 → rollup `empty`, `runs: []`
+  - Repo is Origin-hosted, not a GitHub mirror. `main` has no workflow. The PR branch has `.github/workflows/ci.yml` and `.depot/workflows/ci.yml`.
+  - Depot CLI 2.103.54 installed under `/tmp/depot-cli`. `depot pull` → `missing API token, please run depot login`. Login was not run.
+  - Local `./scripts/ci.sh` → `ci.sh: green`, 25 passed. This is not a remote CI result.
+  - License inventory: `apps/web/package-lock.json` 180 packages, every package has a `license` field. Python venv: 44 distributions, every one has license metadata. `psycopg` and `psycopg-binary` are LGPL-3.0-only. `lightningcss` packages and `certifi` are MPL-2.0.
+  - Screen reader: Orca 46.1 spoke only `Screen reader on.` and `window.` during the keyboard pass. AT-SPI later showed the login labels. Screen-reader pass is UNVERIFIED.
+- **Błędy:** Origin returned no checks. Installing a marketplace CI app was not done: no account, no paid call, no API key.
+- **Commit / hash:** this handoff is committed with the ledger update. The hash is the branch HEAD after that commit.
+- **Samokrytyka:** a local script cannot close "CI zielone". Screen reader speech did not announce the views. LGPL and MPL dependencies are recorded; ADR-0001 asked for permissive licenses.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Stop. Stage 1 is closed only if tag stage-1-done exists and every Stage 1 exit criterion has evidence.
-Nie zaczynaj Etapu 2. Nie implementuj folderów, stron, edytora ani wyszukiwania.
+Cel: Stop. Stage 1 stays open until remote CI has a recorded result on the PR and every Stage 1 and common exit criterion has evidence on the current HEAD.
+Nie zaczynaj Etapu 2.
+Nie oznaczaj CI jako zielone bez wyniku zdalnego.
+Nie taguj stage-1-done.
 Autonomia A1: granica etapu. LOOP: STOP.
-Jeśli tagu nie ma, dokończ wyłącznie brakujący dowód Etapu 1 i nie osłabiaj testów.
-Czekaj na nową instrukcję użytkownika przed Etapem 2.
 ```
