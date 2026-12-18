@@ -41,4 +41,6 @@ Uruchomione na VM Stage 1, 2026-12-18:
 - lint/typecheck/build UI: `cd apps/web && npm run lint && npm run typecheck && npm run build`
 - migrate: `cd apps/api && .venv/bin/alembic upgrade head` (po slice 1.3)
 - rollback: `cd apps/api && .venv/bin/alembic downgrade base`
-- pełny zestaw CI i audyt braków: uzupełnić po slice 1.2, gdy `scripts/ci.sh` zostanie uruchomiony
+- pełny zestaw: `./scripts/ci.sh` (uruchomiony 2026-12-18, wynik `ci.sh: green`)
+- secret scan: `./scripts/secret-scan.sh`
+- audyt braków w kodzie nie-testowym: `./scripts/audit-forbidden.sh`

@@ -40,7 +40,9 @@ async def http_exception_handler(request: Request, exc: Exception) -> JSONRespon
         message = detail
     return JSONResponse(
         status_code=exc.status_code,
-        content=error_body(code=code, message=message, request_id=request_id_of(request), fields=fields),
+        content=error_body(
+            code=code, message=message, request_id=request_id_of(request), fields=fields
+        ),
         headers={"X-Request-Id": request_id_of(request)},
     )
 

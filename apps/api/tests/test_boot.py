@@ -63,7 +63,9 @@ def test_ready_fails_when_database_down(monkeypatch: pytest.MonkeyPatch) -> None
     get_settings.cache_clear()
 
 
-def test_request_log_contains_request_id(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+def test_request_log_contains_request_id(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
     with caplog.at_level(logging.INFO, logger="atlas.api"):
         response = client.get("/health", headers={"X-Request-Id": "req-log-1"})
     assert response.status_code == 200
