@@ -65,6 +65,7 @@ export function AuthForm({ mode, offline, onSwitch, onSubmit }: AuthFormProps) {
 
   return (
     <main id="main" className="auth">
+      <p className="brand">{t("app.name")}</p>
       <h1>{t(mode === "login" ? "login.title" : "register.title")}</h1>
       <p className="lead">
         {t(mode === "login" ? "login.lead" : "register.lead")}

@@ -1,5 +1,4 @@
 import { EditorContent, useEditor } from "@tiptap/react";
-import { Mathematics } from "@tiptap/extension-mathematics";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -20,10 +19,12 @@ import {
   readDraft,
   writeDraft,
 } from "../editor/draft";
+import { QuietBlockMath, QuietInlineMath } from "../editor/formulaNodes";
 import { PageLink } from "../editor/pageLink";
 import { t } from "../i18n";
 
 type SaveState = "saved" | "saving" | "offline" | "conflict" | "error";
+type MenuMode = "slash" | "plus" | "formula" | "link" | null;
 
 type PageEditorProps = {
   pageId: string;
@@ -33,6 +34,16 @@ type PageEditorProps = {
   onSaved: () => void;
   onOpenPage: (pageId: string) => void;
 };
+
+const COMMANDS = [
+  { id: "text", label: "editor.blockText" },
+  { id: "heading", label: "editor.blockHeading" },
+  { id: "code", label: "editor.code" },
+  { id: "formula", label: "editor.formula" },
+  { id: "link", label: "editor.linkPage" },
+] as const;
+
+type CommandId = (typeof COMMANDS)[number]["id"];
 
 function statusText(state: SaveState): string {
   if (state === "saving") return t("editor.saving");
@@ -59,6 +70,12 @@ export function PageEditor({
   const [linkTarget, setLinkTarget] = useState("");
   const [formula, setFormula] = useState("");
   const [conflict, setConflict] = useState<PageDetail | null>(null);
+  const [menu, setMenu] = useState<MenuMode>(null);
+  const [slashQuery, setSlashQuery] = useState("");
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [hasSelection, setHasSelection] = useState(false);
+  const [editorFocused, setEditorFocused] = useState(false);
+  const [pageMenu, setPageMenu] = useState(false);
   const conflictRef = useRef<PageDetail | null>(null);
   const pageRef = useRef<PageDetail | null>(null);
   const titleRef = useRef("");
@@ -68,13 +85,21 @@ export function PageEditor({
   const saveKey = useRef<string | null>(null);
   const applying = useRef(false);
   const baseVersion = useRef(1);
+  const menuRef = useRef<MenuMode>(null);
+  const slashIndexRef = useRef(0);
+  const slashRange = useRef<{ from: number; to: number } | null>(null);
+  const onOpenPageRef = useRef(onOpenPage);
+  onOpenPageRef.current = onOpenPage;
+
+  const visibleCommands = COMMANDS.filter((item) =>
+    t(item.label).toLowerCase().includes(slashQuery.toLowerCase()),
+  );
 
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: false }),
-      Mathematics.configure({
-        katexOptions: { throwOnError: false, trust: false, strict: "ignore" },
-      }),
+      QuietBlockMath,
+      QuietInlineMath,
       PageLink,
     ],
     content: { type: "doc", content: [{ type: "paragraph" }] },
@@ -86,13 +111,168 @@ export function PageEditor({
         "aria-multiline": "true",
         "aria-label": t("editor.body"),
       },
+      handleKeyDown: (_view, event) => {
+        if (menuRef.current !== "slash" && menuRef.current !== "plus") {
+          if (event.key === "Enter") {
+            const selection = _view.state.selection;
+            const after = selection.$from.nodeAfter;
+            const before = selection.$from.nodeBefore;
+            const link =
+              after?.type.name === "pageLink"
+                ? after
+                : before?.type.name === "pageLink"
+                  ? before
+                  : null;
+            if (link?.attrs.pageId) {
+              event.preventDefault();
+              onOpenPageRef.current(String(link.attrs.pageId));
+              return true;
+            }
+          }
+          return false;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeMenu();
+          return true;
+        }
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          setSlashIndex((value) => {
+            const next = Math.min(value + 1, Math.max(visibleCount() - 1, 0));
+            slashIndexRef.current = next;
+            return next;
+          });
+          return true;
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          setSlashIndex((value) => {
+            const next = Math.max(value - 1, 0);
+            slashIndexRef.current = next;
+            return next;
+          });
+          return true;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const command = commandAt(slashIndexRef.current);
+          if (command) runCommand(command);
+          return true;
+        }
+        return false;
+      },
     },
     onUpdate: () => {
       if (!applying.current) {
         scheduleSave();
+        refreshSlash();
       }
     },
+    onSelectionUpdate: ({ editor: current }) => {
+      const { selection } = current.state;
+      setHasSelection(!selection.empty && selection.$from.parent.isTextblock);
+    },
+    onFocus: () => setEditorFocused(true),
+    onBlur: () => setEditorFocused(false),
   });
+
+  function visibleCount(): number {
+    const query = slashQueryRef.current.toLowerCase();
+    return COMMANDS.filter((item) =>
+      t(item.label).toLowerCase().includes(query),
+    ).length;
+  }
+
+  const slashQueryRef = useRef("");
+
+  function commandAt(index: number): CommandId | null {
+    const query = slashQueryRef.current.toLowerCase();
+    const items = COMMANDS.filter((item) =>
+      t(item.label).toLowerCase().includes(query),
+    );
+    return items[index]?.id ?? null;
+  }
+
+  function closeMenu() {
+    menuRef.current = null;
+    setMenu(null);
+    setSlashQuery("");
+    slashQueryRef.current = "";
+    setSlashIndex(0);
+    slashIndexRef.current = 0;
+    slashRange.current = null;
+  }
+
+  function refreshSlash() {
+    if (!editor || applying.current) return;
+    const { selection } = editor.state;
+    if (!selection.empty || selection.$from.parent.type.name !== "paragraph") {
+      if (menuRef.current === "slash") closeMenu();
+      return;
+    }
+    const text = selection.$from.parent.textBetween(
+      0,
+      selection.$from.parentOffset,
+      undefined,
+      "\ufffc",
+    );
+    const match = text.match(/(?:^|\s)\/([^\s]*)$/);
+    if (!match) {
+      if (menuRef.current === "slash") closeMenu();
+      return;
+    }
+    const query = match[1] ?? "";
+    const from = selection.from - query.length - 1;
+    slashRange.current = { from, to: selection.from };
+    slashQueryRef.current = query;
+    setSlashQuery(query);
+    setSlashIndex(0);
+    slashIndexRef.current = 0;
+    menuRef.current = "slash";
+    setMenu("slash");
+  }
+
+  function insertAfterCurrent(content: Record<string, unknown>) {
+    if (!editor) return;
+    const { $from } = editor.state.selection;
+    const insertAt =
+      $from.depth >= 1 ? $from.after(1) : editor.state.doc.content.size;
+    editor.chain().focus().insertContentAt(insertAt, content).run();
+    scheduleSave();
+  }
+
+  function runCommand(command: CommandId) {
+    if (!editor) return;
+    const range = slashRange.current;
+    if (range) {
+      editor.chain().focus().deleteRange(range).run();
+    }
+    slashRange.current = null;
+    if (command === "formula") {
+      menuRef.current = "formula";
+      setMenu("formula");
+      return;
+    }
+    if (command === "link") {
+      menuRef.current = "link";
+      setMenu("link");
+      return;
+    }
+    closeMenu();
+    if (command === "text") {
+      editor.chain().focus().setParagraph().run();
+      scheduleSave();
+      return;
+    }
+    if (command === "heading") {
+      editor.chain().focus().setHeading({ level: 2 }).run();
+      scheduleSave();
+      return;
+    }
+    insertAfterCurrent({ type: "codeBlock" });
+    editor.chain().focus().run();
+  }
 
   function scheduleSave() {
     if (!pageRef.current || !editor) {
@@ -200,6 +380,7 @@ export function PageEditor({
     setError(null);
     conflictRef.current = null;
     setConflict(null);
+    closeMenu();
     getPage(pageId)
       .then(async (loaded) => {
         if (cancelled) {
@@ -271,6 +452,17 @@ export function PageEditor({
     return () => window.clearInterval(retry);
   }, [pageId]);
 
+  useEffect(() => {
+    const node = editor?.view.dom;
+    if (!node) return;
+    const open = (event: Event) => {
+      const page = (event as CustomEvent<string>).detail;
+      if (page) onOpenPage(page);
+    };
+    node.addEventListener("atlas-open-page", open);
+    return () => node.removeEventListener("atlas-open-page", open);
+  }, [editor, onOpenPage]);
+
   function applyServer(next: PageDetail) {
     pageRef.current = next;
     baseVersion.current = next.version;
@@ -304,6 +496,12 @@ export function PageEditor({
     conflictRef.current = null;
     setConflict(null);
     await flushSave();
+  }
+
+  function showConflict(current: PageDetail) {
+    conflictRef.current = current;
+    setConflict(current);
+    setSaveState("conflict");
   }
 
   function moveBlock(direction: -1 | 1) {
@@ -356,12 +554,25 @@ export function PageEditor({
   }
 
   return (
-    <section className="editor" aria-labelledby="page-title-label">
-      <label id="page-title-label" htmlFor="page-title">
-        {t("editor.title")}
-      </label>
+    <section className="editor" aria-labelledby="page-title">
+      <div className="page-bar">
+        <p className="save-state" role="status" aria-live="polite">
+          {statusText(saveState)}
+        </p>
+        <button
+          type="button"
+          className="quiet"
+          aria-expanded={pageMenu}
+          aria-controls="page-menu"
+          onClick={() => setPageMenu((value) => !value)}
+        >
+          {t("editor.pageMenu")}
+        </button>
+      </div>
       <input
         id="page-title"
+        className="page-title"
+        aria-label={t("editor.title")}
         value={title}
         onChange={(event) => {
           titleRef.current = event.target.value;
@@ -369,9 +580,6 @@ export function PageEditor({
           scheduleSave();
         }}
       />
-      <p className="save-state" role="status" aria-live="polite">
-        {statusText(saveState)}
-      </p>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {conflict ? (
         <div
@@ -393,101 +601,98 @@ export function PageEditor({
           </button>
         </div>
       ) : null}
-      <div className="toolbar" role="toolbar" aria-label={t("editor.toolbar")}>
+      {editorFocused && hasSelection ? (
+        <div
+          className="selection-bar"
+          role="toolbar"
+          aria-label={t("editor.toolbar")}
+        >
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => editor?.chain().focus().toggleBold().run()}
+          >
+            {t("editor.bold")}
+          </button>
+        </div>
+      ) : null}
+      <div className="block-rail">
         <button
           type="button"
-          onClick={() => editor?.chain().focus().toggleBold().run()}
+          className="quiet"
+          aria-expanded={menu === "plus"}
+          onClick={() => {
+            menuRef.current = "plus";
+            setMenu("plus");
+            setSlashQuery("");
+            slashQueryRef.current = "";
+            setSlashIndex(0);
+          }}
         >
-          {t("editor.bold")}
+          {t("editor.addBlock")}
         </button>
-        <button
-          type="button"
-          onClick={() =>
-            editor
-              ?.chain()
-              .focus()
-              .insertContent({ type: "codeBlock", content: [] })
-              .run()
-          }
-        >
-          {t("editor.code")}
-        </button>
-        <button type="button" onClick={() => moveBlock(-1)}>
+        <button type="button" className="quiet" onClick={() => moveBlock(-1)}>
           {t("editor.moveUp")}
         </button>
-        <button type="button" onClick={() => moveBlock(1)}>
+        <button type="button" className="quiet" onClick={() => moveBlock(1)}>
           {t("editor.moveDown")}
         </button>
-        <button type="button" onClick={() => deleteBlock()}>
+        <button type="button" className="quiet" onClick={() => deleteBlock()}>
           {t("editor.deleteBlock")}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!pageRef.current) return;
-            void undoPage(pageRef.current.id, pageRef.current.version)
-              .then((next) => {
-                applyServer(next);
-                onSaved();
-              })
-              .catch((err: ApiError) => {
-                if (err.code === "version_conflict" && err.current) {
-                  setConflict(err.current);
-                  setSaveState("conflict");
-                  return;
-                }
-                setError(err.message || t("state.error"));
-              });
-          }}
-        >
-          {t("editor.undo")}
-        </button>
       </div>
-      <div className="formula-row">
-        <label htmlFor="formula-input">{t("editor.formula")}</label>
-        <input
-          id="formula-input"
-          value={formula}
-          onChange={(event) => setFormula(event.target.value)}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            if (!formula.trim() || !editor) return;
-            editor
-              .chain()
-              .focus()
-              .insertContent({
-                type: "blockMath",
-                attrs: { latex: formula.trim() },
-              })
-              .run();
+      {menu === "slash" || menu === "plus" ? (
+        <ul
+          className="slash-menu"
+          role="listbox"
+          aria-label={t("editor.addBlock")}
+        >
+          {visibleCommands.map((item, index) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={index === slashIndex}
+                className={index === slashIndex ? "active" : undefined}
+                onClick={() => runCommand(item.id)}
+              >
+                {t(item.label)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {menu === "formula" ? (
+        <form
+          className="composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!formula.trim()) return;
+            insertAfterCurrent({
+              type: "blockMath",
+              attrs: { latex: formula.trim() },
+            });
             setFormula("");
-            scheduleSave();
+            closeMenu();
           }}
         >
-          {t("editor.insertFormula")}
-        </button>
-      </div>
-      <div className="formula-row">
-        <label htmlFor="link-target">{t("editor.linkPage")}</label>
-        <select
-          id="link-target"
-          value={linkTarget}
-          onChange={(event) => setLinkTarget(event.target.value)}
-        >
-          <option value="">{t("editor.choosePage")}</option>
-          {pages
-            .filter((item) => item.id !== pageId)
-            .map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => {
+          <label htmlFor="formula-input">{t("editor.formula")}</label>
+          <input
+            id="formula-input"
+            value={formula}
+            onChange={(event) => setFormula(event.target.value)}
+          />
+          <button type="submit">{t("editor.confirmFormula")}</button>
+          <button type="button" className="quiet" onClick={closeMenu}>
+            {t("workspace.cancel")}
+          </button>
+        </form>
+      ) : null}
+      {menu === "link" ? (
+        <form
+          className="composer"
+          onSubmit={(event) => {
+            event.preventDefault();
             const target = pages.find((item) => item.id === linkTarget);
             if (!target || !editor) return;
             editor
@@ -499,12 +704,34 @@ export function PageEditor({
               })
               .run();
             scheduleSave();
+            setLinkTarget("");
+            closeMenu();
           }}
         >
-          {t("editor.insertLink")}
-        </button>
-      </div>
+          <label htmlFor="link-target">{t("editor.linkPage")}</label>
+          <select
+            id="link-target"
+            value={linkTarget}
+            onChange={(event) => setLinkTarget(event.target.value)}
+          >
+            <option value="">{t("editor.choosePage")}</option>
+            {pages
+              .filter((item) => item.id !== pageId)
+              .map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+          </select>
+          <button type="submit">{t("editor.confirmLink")}</button>
+          <button type="button" className="quiet" onClick={closeMenu}>
+            {t("workspace.cancel")}
+          </button>
+        </form>
+      ) : null}
+      <p className="slash-hint">{t("editor.slashHint")}</p>
       <div
+        className="page-body"
         onClick={(event) => {
           const target = (event.target as HTMLElement).closest(
             "[data-page-link]",
@@ -514,71 +741,93 @@ export function PageEditor({
             onOpenPage(linked);
           }
         }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          const target = (event.target as HTMLElement).closest(
-            "[data-page-link]",
-          );
-          const linked = target?.getAttribute("data-page-link");
-          if (linked) {
-            event.preventDefault();
-            onOpenPage(linked);
-          }
-        }}
       >
         <EditorContent editor={editor} />
       </div>
-      <section aria-labelledby="backlinks-title">
-        <h2 id="backlinks-title">{t("editor.backlinks")}</h2>
-        {page.backlinks.length === 0 ? (
-          <p className="empty">{t("editor.noBacklinks")}</p>
-        ) : (
-          <ul>
-            {page.backlinks.map((item) => (
-              <li key={item.page_id}>{item.title}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-labelledby="versions-title">
-        <h2 id="versions-title">{t("editor.versions")}</h2>
-        <ol>
-          {versions.map((item) => (
-            <li key={item.id}>
-              <span>
-                {t("editor.version")} {item.version}: {item.title}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!pageRef.current) return;
-                  void restoreVersion(
-                    pageRef.current.id,
-                    item.id,
-                    pageRef.current.version,
-                  )
-                    .then((next) => {
-                      applyServer(next);
-                      onSaved();
-                      return getVersions(next.id);
-                    })
-                    .then(setVersions)
-                    .catch((err: ApiError) => {
-                      if (err.code === "version_conflict" && err.current) {
-                        setConflict(err.current);
-                        setSaveState("conflict");
-                        return;
-                      }
-                      setError(err.message || t("state.error"));
-                    });
-                }}
-              >
-                {t("editor.restoreVersion")}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {pageMenu ? (
+        <div id="page-menu" className="page-menu">
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              if (!pageRef.current) return;
+              void undoPage(pageRef.current.id, pageRef.current.version)
+                .then((next) => {
+                  applyServer(next);
+                  onSaved();
+                })
+                .catch((err: ApiError) => {
+                  if (err.code === "version_conflict" && err.current) {
+                    showConflict(err.current);
+                    return;
+                  }
+                  setError(err.message || t("state.error"));
+                });
+            }}
+          >
+            {t("editor.undo")}
+          </button>
+          <section aria-labelledby="backlinks-title">
+            <h2 id="backlinks-title">{t("editor.backlinks")}</h2>
+            {page.backlinks.length === 0 ? (
+              <p className="empty">{t("editor.noBacklinks")}</p>
+            ) : (
+              <ul>
+                {page.backlinks.map((item) => (
+                  <li key={item.page_id}>
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() => onOpenPage(item.page_id)}
+                    >
+                      {item.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="versions-title">
+            <h2 id="versions-title">{t("editor.versions")}</h2>
+            <ol>
+              {versions.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    {t("editor.version")} {item.version}: {item.title}
+                  </span>
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => {
+                      if (!pageRef.current) return;
+                      void restoreVersion(
+                        pageRef.current.id,
+                        item.id,
+                        pageRef.current.version,
+                      )
+                        .then((next) => {
+                          applyServer(next);
+                          onSaved();
+                          return getVersions(next.id);
+                        })
+                        .then(setVersions)
+                        .catch((err: ApiError) => {
+                          if (err.code === "version_conflict" && err.current) {
+                            showConflict(err.current);
+                            return;
+                          }
+                          setError(err.message || t("state.error"));
+                        });
+                    }}
+                  >
+                    {t("editor.restoreVersion")}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }

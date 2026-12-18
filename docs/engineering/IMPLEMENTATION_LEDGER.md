@@ -57,14 +57,16 @@ Stage 1 decision 2026-12-18: no external CI account. Local `./scripts/ci.sh` and
 | AT-WS-004 | Backlinks | VERIFIED | `test_backlinks_and_shared_placement`; other user GET page → 404 | |
 | AT-WS-011 | Shared page | VERIFIED | placement in folder B; `pages` count for title `Cel` stayed 1 | |
 | AT-WS-005 | FTS | VERIFIED | `test_search_owner_filter_empty_and_miss`; config `simple` + `unaccent` | 10000 blocks, search p95 4.9 ms |
-| AT-WS-010 | Formula and code | VERIFIED | browser `.katex` count 1 for `E=mc^2`; invalid formula class `katex-error`; code `print(1)` | `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/formula-desktop.png` |
+| AT-WS-010 | Formula and code | VERIFIED | 2026-12-18 redesign browser: `E=mc^2` rendered with KaTeX; invalid `\notacommand{` showed `Nie udało się wyświetlić formuły.` and did not dump the source in the page; code `print(1)` stayed in a code block | `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/redesign-formula-error-desktop.png`. Fresh review of this HEAD is still required. |
 | Autosave timing | Budget | VERIFIED | 20 saves of a 100-block page: p95 22.52 ms, budget 300 ms | |
 | Screen reader | Orca pass | UNVERIFIED | 2026-12-18 `timeout 8s orca --replace` stayed running until the process was stopped | No Stage 2 speech was observed |
 | Remote CI | Origin checks | UNVERIFIED | 2026-12-18 `origin pr checks 2` → `No checks reported.`, exit 1 | No external CI account was created |
 
 Independent review 2 passed with notes on `29fdca6`: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage2-independent-review-2.md`. H1 and H2 are closed. No critical or high finding is open. Local `./scripts/ci.sh` → `ci.sh: green`, 33 passed. Remote CI stays UNVERIFIED: `origin pr checks 2` → `No checks reported.`, exit 1. Screen-reader speech stays UNVERIFIED.
 
-Open notes, not blockers: formula insert can replace a selected math block; undo/restore conflict handlers do not set the conflict ref; page-link Enter did not navigate; folder rename uses `window.prompt`; logged-out `/api/v1/auth/me` logs 401.
+Review 2 notes were still open on `29fdca6`. The redesign changed formula insert, conflict refs, page-link Enter, and folder rename. The fresh review has not confirmed those changes. Logged-out `/api/v1/auth/me` can still log 401.
+
+2026-12-18 redesign: sidebar tree, page title, slash and plus menus, formula error text, and code block styling. Browser screenshots are listed in `UX_STATE_MATRIX.md`. Contrast on the new palette: body text 13.39, muted text 6.23 on the sidebar, focus ring 5.56. This redesign is not independently reviewed yet.
 
 ## Self-critique Stage 2
 

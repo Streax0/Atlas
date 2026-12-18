@@ -30,4 +30,29 @@ export const PageLink = Node.create({
       node.attrs.label,
     ];
   },
+
+  addKeyboardShortcuts() {
+    return {
+      Enter: ({ editor }) => {
+        const node = editor.state.selection.$from.nodeAfter;
+        const selected = editor.state.selection.$from.nodeBefore;
+        const link =
+          node?.type.name === "pageLink"
+            ? node
+            : selected?.type.name === "pageLink"
+              ? selected
+              : null;
+        if (!link?.attrs.pageId) {
+          return false;
+        }
+        editor.view.dom.dispatchEvent(
+          new CustomEvent("atlas-open-page", {
+            bubbles: true,
+            detail: String(link.attrs.pageId),
+          }),
+        );
+        return true;
+      },
+    };
+  },
 });
