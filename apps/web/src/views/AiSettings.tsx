@@ -11,6 +11,21 @@ import { Banner } from "../components/Banner";
 import { Field } from "../components/Field";
 import { t } from "../i18n";
 
+function formatDollars(micros: number): string {
+  const whole = Math.trunc(micros / 1_000_000);
+  const frac = String(Math.abs(micros % 1_000_000))
+    .padStart(6, "0")
+    .replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : String(whole);
+}
+
+function dollarsToMicros(value: string): number | null {
+  const normalized = value.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,6})?$/.test(normalized)) return null;
+  const [whole, fraction = ""] = normalized.split(".");
+  return Number(whole) * 1_000_000 + Number(fraction.padEnd(6, "0"));
+}
+
 type AiSettingsProps = {
   offline: boolean;
   onDenied: () => void;
@@ -35,7 +50,7 @@ export function AiSettings({ offline, onDenied, onClose }: AiSettingsProps) {
         setCap(
           next.monthly_cap_micros === null
             ? ""
-            : String(next.monthly_cap_micros),
+            : formatDollars(next.monthly_cap_micros),
         );
         setUsage(nextUsage);
       })
@@ -54,12 +69,27 @@ export function AiSettings({ offline, onDenied, onClose }: AiSettingsProps) {
     setError(null);
     setSuccess(null);
     const trimmedCap = cap.trim();
+    let monthlyCap: number | null = null;
+    if (trimmedCap !== "") {
+      const parsed = dollarsToMicros(trimmedCap);
+      if (parsed === null) {
+        setSaving(false);
+        setError(t("ai.capInvalid"));
+        return;
+      }
+      monthlyCap = parsed;
+    }
     try {
       const next = await saveAiSettings({
         consent_granted: consent,
         api_key: apiKey.trim() ? apiKey.trim() : undefined,
-        monthly_cap_micros: trimmedCap === "" ? null : Number(trimmedCap),
+        monthly_cap_micros: monthlyCap,
       });
+      setCap(
+        next.monthly_cap_micros === null
+          ? ""
+          : formatDollars(next.monthly_cap_micros),
+      );
       setSettings(next);
       setApiKey("");
       setSuccess(t("ai.saved"));
@@ -137,7 +167,9 @@ export function AiSettings({ offline, onDenied, onClose }: AiSettingsProps) {
           {usage.entries.map((entry) => (
             <li key={entry.id}>
               {entry.model}: {entry.input_tokens} / {entry.output_tokens}
-              {entry.cost_micros === null ? "" : ` · ${entry.cost_micros} µ$`}
+              {entry.cost_micros === null
+                ? ""
+                : ` · ${formatDollars(entry.cost_micros)} $`}
             </li>
           ))}
         </ul>

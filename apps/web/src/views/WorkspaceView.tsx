@@ -108,6 +108,16 @@ export function WorkspaceView({
     };
   }, [handleError, reload]);
 
+  useEffect(() => {
+    if (!tree || selectedPage) return;
+    const pageId = new URLSearchParams(window.location.search).get("page");
+    if (pageId && tree.pages.some((page) => page.id === pageId)) {
+      setSelectedPage(pageId);
+    } else if (pageId) {
+      rememberPage(null);
+    }
+  }, [tree, selectedPage]);
+
   async function handleRename(event: FormEvent) {
     event.preventDefault();
     if (!workspace || !name.trim()) return;
@@ -147,8 +157,7 @@ export function WorkspaceView({
       setParentPage("");
       setPageTitle("");
       setComposer(null);
-      setSelectedPage(page.id);
-      setSidebarOpen(false);
+      openPage(page.id);
       await reload();
     } catch (err) {
       handleError(err as ApiError);
@@ -187,10 +196,19 @@ export function WorkspaceView({
     return [...direct, ...placed.filter((page) => !seen.has(page.id))];
   }
 
+  function rememberPage(pageId: string | null) {
+    const url = new URL(window.location.href);
+    if (pageId) url.searchParams.set("page", pageId);
+    else url.searchParams.delete("page");
+    window.history.replaceState(null, "", url);
+  }
+
   function openPage(pageId: string) {
+    setShowAi(false);
     setSelectedPage(pageId);
     setSidebarOpen(false);
     setMenuId(null);
+    rememberPage(pageId);
   }
 
   function renderFolders(parentId: string | null, folders: Folder[]) {
@@ -389,7 +407,10 @@ export function WorkspaceView({
                 onClick={() => {
                   void trashPage(page.id)
                     .then(() => {
-                      if (selectedPage === page.id) setSelectedPage(null);
+                      if (selectedPage === page.id) {
+                        setSelectedPage(null);
+                        rememberPage(null);
+                      }
                       setMenuId(null);
                       return reload();
                     })
@@ -659,7 +680,10 @@ export function WorkspaceView({
             className="quiet"
             onClick={() => {
               setShowAi(true);
-              setSelectedPage(null);
+              setSearch(null);
+              setSearchError(null);
+              setShowTrash(false);
+              setSidebarOpen(false);
             }}
           >
             {t("ai.open")}

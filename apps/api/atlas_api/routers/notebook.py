@@ -47,6 +47,7 @@ from atlas_api.schemas import (
     VersionAction,
     VersionOut,
 )
+from atlas_api.search_text import snippet_for
 
 router = APIRouter(prefix="/api/v1", tags=["notebook"])
 
@@ -715,13 +716,7 @@ def search_pages(
     rows = db.execute(
         text(
             """
-            SELECT id, title,
-                   ts_headline(
-                       'simple',
-                       plain_text,
-                       plainto_tsquery('simple', unaccent(:query)),
-                       'StartSel="", StopSel="", MaxFragments=1, MaxWords=18, MinWords=5'
-                   ) AS snippet
+            SELECT id, title
             FROM pages
             WHERE user_id = :user_id
               AND deleted_at IS NULL
@@ -733,9 +728,13 @@ def search_pages(
         ),
         {"user_id": user.id, "query": query},
     ).all()
-    return SearchOut(
-        query=query,
-        hits=[
-            SearchHit(page_id=row.id, title=row.title, snippet=row.snippet or "") for row in rows
-        ],
-    )
+    pages = {
+        page.id: page
+        for page in db.scalars(select(Page).where(Page.id.in_([row.id for row in rows]))).all()
+    }
+    hits: list[SearchHit] = []
+    for row in rows:
+        page = pages.get(row.id)
+        snippet = snippet_for(page.content, query, row.title) if page is not None else ""
+        hits.append(SearchHit(page_id=row.id, title=row.title, snippet=snippet))
+    return SearchOut(query=query, hits=hits)

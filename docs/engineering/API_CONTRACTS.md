@@ -47,7 +47,7 @@ JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a
 | POST | `/api/v1/pages/{id}/undo` | session + CSRF | previous version becomes a new version |
 | POST | `/api/v1/pages/{id}/placements` | session + CSRF | second folder reference, same page id |
 | GET | `/api/v1/trash` | session | caller trash only |
-| GET | `/api/v1/search?q=` | session | owner filter in SQL; empty query 422 |
+| GET | `/api/v1/search?q=` | session | owner filter in SQL; empty query 422; snippet is readable page text, with the formula error instead of invalid formula source, and without code-block source |
 
 ## Stage 3 endpoints
 

@@ -415,6 +415,10 @@ button.row-action:hover,
   max-width: 42rem;
 }
 
+.ai-proposal-entry {
+  margin-top: 1.5rem;
+}
+
 .ai-proposal {
   margin-top: 1.5rem;
   padding-top: 1rem;
@@ -537,11 +541,13 @@ button.row-action:hover,
 }
 
 .block-rail {
-  margin: 0.1rem 0 0.2rem;
+  margin: 0;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
 }
 
 .block-rail .quiet {
-  opacity: 0;
   width: 1.7rem;
   min-height: 1.7rem;
   padding: 0;
@@ -549,8 +555,11 @@ button.row-action:hover,
   border-radius: 6px;
 }
 
-.editor:hover .block-rail .quiet,
-.editor:focus-within .block-rail .quiet {
+.editor:hover .block-rail,
+.block-rail:focus-within {
+  margin: 0.1rem 0 0.2rem;
+  max-height: 3rem;
+  overflow: visible;
   opacity: 1;
 }
 
@@ -720,20 +729,12 @@ button.row-action:hover,
     opacity: 1;
   }
 
-  .block-rail .quiet {
-    opacity: 1;
-  }
-
   .workspace-main {
     padding: 1rem 1rem 2rem;
   }
 
   .page-title {
     font-size: 1.9rem;
-  }
-
-  .block-rail .quiet {
-    opacity: 1;
   }
 
   .selection-bar {

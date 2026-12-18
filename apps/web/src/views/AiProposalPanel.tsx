@@ -48,6 +48,7 @@ export function AiProposalPanel({
   const [proposal, setProposal] = useState<AiProposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     getAiSettings()
@@ -56,6 +57,10 @@ export function AiProposalPanel({
         if (err.code === "unauthenticated") onDenied();
         else setError(err.message || t("state.error"));
       });
+    setOpen(false);
+    setProposal(null);
+    setError(null);
+    setInstruction("");
   }, [onDenied, page.id]);
 
   useEffect(() => {
@@ -118,9 +123,22 @@ export function AiProposalPanel({
     }
   }
 
+  if (!open) {
+    return (
+      <div className="ai-proposal-entry">
+        <button type="button" className="quiet" onClick={() => setOpen(true)}>
+          {t("ai.proposalTitle")}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <section className="ai-proposal" aria-labelledby="ai-proposal-title">
       <h2 id="ai-proposal-title">{t("ai.proposalTitle")}</h2>
+      <button type="button" className="quiet" onClick={() => setOpen(false)}>
+        {t("ai.hideProposal")}
+      </button>
       <p>{t("ai.consentLead")}</p>
       <p>
         {t("ai.recipient")}: {settings?.recipient ?? "OpenAI"}
