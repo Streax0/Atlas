@@ -5,7 +5,7 @@ Checked 2026-12-18 against official docs. User accepted the proposed stack on 20
 | Candidate | Purpose | Docs URL | Checked on | License | Last release | Advisories | Verdict |
 |---|---|---|---|---|---|---|---|
 | React 19.3.1 | UI | https://react.dev/versions | 2026-12-18 | MIT | 19.3 / npm 19.3.1 | re-check at pin | ACCEPTED |
-| TypeScript 7.1.2 | types | https://www.typescriptlang.org/docs/ | 2026-12-18 | Apache-2.0 | 7.1.2 (2026-12-17) | re-check at pin | ACCEPTED |
+| TypeScript 7.1.2 | types | https://www.typescriptlang.org/docs/ | 2026-12-18 | Apache-2.0 | 7.1.2 (2026-12-17) | typescript-eslint 8.76 still needs the TS 6 API; Stage 1 runs `tsc` 7.1.2 side-by-side with `@typescript/typescript6` 6.0.2 per the TypeScript 7 announcement | ACCEPTED |
 | Vite 8.4.4 | bundler | https://vite.dev/ | 2026-12-18 | MIT | 8.4.4 (2026-12-15) | re-check at pin | ACCEPTED |
 | FastAPI 0.168.3 | API | https://fastapi.tiangolo.com/ | 2026-12-18 | MIT | 0.168.3 (2026-12-17) | re-check at pin | ACCEPTED |
 | SQLAlchemy 2.1.10 | ORM | https://docs.sqlalchemy.org | 2026-12-18 | MIT | 2.1.10 (2026-12-04) | re-check at pin | ACCEPTED |

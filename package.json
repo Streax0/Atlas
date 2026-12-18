@@ -1,0 +1,8 @@
+{
+  "name": "atlas",
+  "private": true,
+  "scripts": {
+    "start": "bash scripts/start.sh",
+    "dev": "bash scripts/start.sh"
+  }
+}

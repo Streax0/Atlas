@@ -32,4 +32,13 @@ ATLAS to osobista aplikacja do nauki (workspace, dokumenty, cele i ścieżki, le
 - Skille: `.grok/skills/` (lista w `docs/engineering/SKILLS_REGISTRY.md`)
 
 ## Komendy
-Uzupełnij po zakończeniu Etapu 1 (install, dev, lint, typecheck, test, build, migrate). Do tego czasu: brak.
+Uruchomione na VM Stage 1, 2026-12-18:
+
+- start: `./scripts/start.sh` (API `:8000`, UI `:5173`; wymaga PostgreSQL)
+- lint API: `cd apps/api && .venv/bin/ruff check atlas_api tests`
+- typecheck API: `cd apps/api && .venv/bin/mypy atlas_api`
+- test API: `cd apps/api && DATABASE_URL=postgresql+psycopg://atlas:atlas_dev_only@127.0.0.1:5432/atlas_test .venv/bin/pytest -q`
+- lint/typecheck/build UI: `cd apps/web && npm run lint && npm run typecheck && npm run build`
+- migrate: `cd apps/api && .venv/bin/alembic upgrade head` (po slice 1.3)
+- rollback: `cd apps/api && .venv/bin/alembic downgrade base`
+- pełny zestaw CI i audyt braków: uzupełnić po slice 1.2, gdy `scripts/ci.sh` zostanie uruchomiony

@@ -6,12 +6,12 @@ Epic map: each pack ID is the parent. Atomic children keep the same domain.
 
 | ID | Parent | Requirement | Acceptance criteria | Tests | Stage | Prio | Status |
 |---|---|---|---|---|---|---|---|
-| AT-BOOT-001 | AT-BOOT-001 | Repo layout and lockfiles | Given a clean tree, when Stage 1 finishes, apps/web, apps/api, lockfiles and README start steps exist | T-BOOT-001 | 1 | M | NOT STARTED |
-| AT-BOOT-002 | AT-BOOT-001 | One-command local start | Given Postgres reachable, one documented command starts API+UI; `/health` returns 200 | T-BOOT-002 | 1 | M | NOT STARTED |
-| AT-BOOT-003 | AT-BOOT-001 | Health and ready | `/health` is liveness; `/ready` fails if DB is down | T-BOOT-003 | 1 | M | NOT STARTED |
+| AT-BOOT-001 | AT-BOOT-001 | Repo layout and lockfiles | Given a clean tree, when Stage 1 finishes, apps/web, apps/api, lockfiles and README start steps exist | T-BOOT-001 | 1 | M | IMPLEMENTED |
+| AT-BOOT-002 | AT-BOOT-001 | One-command local start | Given Postgres reachable, one documented command starts API+UI; `/health` returns 200 | T-BOOT-002 | 1 | M | IMPLEMENTED |
+| AT-BOOT-003 | AT-BOOT-001 | Health and ready | `/health` is liveness; `/ready` fails if DB is down | T-BOOT-003 | 1 | M | IMPLEMENTED |
 | AT-BOOT-004 | AT-BOOT-001 | CI | format, lint, typecheck, unit tests, build run in CI | T-BOOT-004 | 1 | M | NOT STARTED |
 | AT-BOOT-005 | AT-BOOT-001 | Secret scanning and `.env.example` | `.env.example` has names only; CI secret scan is on; `.env` is gitignored | T-BOOT-005 | 1 | M | NOT STARTED |
-| AT-BOOT-006 | AT-BOOT-001 | Request-id logs | each request log line has `request_id`; no secrets or note bodies | T-BOOT-006 | 1 | M | NOT STARTED |
+| AT-BOOT-006 | AT-BOOT-001 | Request-id logs | each request log line has `request_id`; no secrets or note bodies | T-BOOT-006 | 1 | M | IMPLEMENTED |
 | AT-AUTH-001 | AT-AUTH-001 | Register | valid email+password creates user; duplicate email is a field error; password never stored plain | T-AUTH-001 | 1 | M | NOT STARTED |
 | AT-AUTH-002 | AT-AUTH-001 | Login | valid credentials set session cookie; invalid credentials return the same generic error | T-AUTH-002 | 1 | M | NOT STARTED |
 | AT-AUTH-003 | AT-AUTH-001 | Logout | logout clears server session; old cookie cannot call a protected route | T-AUTH-003 | 1 | M | NOT STARTED |

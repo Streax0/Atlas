@@ -1,22 +1,24 @@
 # Session Handoff
 
-- **Data / sesja:** 2026-12-18 Stage 1 start
-- **Etap i slice:** Stage 1, about to start slice 1.1
-- **Wymagania (ID) ruszone:** plan acceptance recorded. Implementation IDs still NOT STARTED.
-- **Pliki zmienione:** Stage 0 tree copied to repo root. `APPROVED_PLAN.md` set ACCEPTED. ADR-0001…0009 marked ACCEPTED. `OPEN_DECISIONS.md` defaults accepted; DEC-011 cap blank.
-- **Komendy uruchomione i wyniki:** PostgreSQL 19.0 installed and listening on 5432. Databases `atlas` and `atlas_test` created.
-- **Błędy i blokady:** none. `grok` CLI absent; skills are followed from `.grok/skills` text.
-- **Decyzje podjęte (DEC/ADR):** user accepted proposed ADRs and defaults on 2026-12-18. Autonomy A1. Loop max 20. No paid calls.
-- **Commit / hash:** pending first Stage 1 commit
-- **Samokrytyka:** acceptance is recorded from the coordinator assignment dated 2026-12-18. Implementation evidence is still empty.
+- **Data / sesja:** 2026-12-18 Stage 1 slice 1.1
+- **Etap i slice:** 1.1 done
+- **Wymagania:** AT-BOOT-001, AT-BOOT-002, AT-BOOT-003, AT-BOOT-006 implemented and checked locally
+- **Pliki:** `apps/api`, `apps/web`, `scripts/start.sh`, lockfiles, `.env.example`
+- **Komendy i wyniki:**
+  - `./scripts/start.sh` → UI 200, `/health` 200 with `request_id`, `/ready` 200
+  - stop PostgreSQL → `/ready` 503 `not_ready`; `/health` still 200
+  - start PostgreSQL → `/ready` 200
+  - API pytest boot suite: 5 passed
+- **Błędy:** typescript-eslint does not support TS 7 API; `tsc` 7.1.2 runs beside `@typescript/typescript6` 6.0.2
+- **Commit / hash:** recorded after slice commit
+- **Samokrytyka:** clean-clone start not yet repeated on a fresh checkout. CI file lands in slice 1.2.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Execute Stage 1 slice 1.1. APPROVED_PLAN.md Status is ACCEPTED. Requirements: AT-BOOT-001, AT-BOOT-002, AT-BOOT-003, AT-BOOT-006.
-Przeczytaj: AGENTS.md, MASTER_EXECUTION_PROMPT.md, docs/engineering/CURRENT_STATE.md, docs/engineering/APPROVED_PLAN.md, docs/engineering/STAGE1_SLICE_PLAN.md, docs/engineering/TEST_PLAN_STAGE1.md, docs/engineering/ADR/ADR-0001-stack.md, docs/engineering/ADR/ADR-0007-deployment-dev.md, docs/engineering/STAGE_EXIT_CRITERIA.md, .grok/skills/atlas-greenfield-bootstrap/SKILL.md, .grok/rules/*.md.
-Zakres: scaffold web+api; health/ready; request-id logs; lockfiles. Postgres is available. Poza zakresem: workspace pages, AI, documents, deploy, sending data to providers, git force push.
-Kryteria ukończenia: T-BOOT-001, T-BOOT-002, T-BOOT-003, T-BOOT-006 with command evidence.
-Weryfikacja: the start command actually run; curl /health and /ready; lint/typecheck if present.
-Na końcu: update CURRENT_STATE, ledger, traceability, SESSION_HANDOFF, write the next NEXT_PROMPT, set LOOP. Autonomy is A1: continue to the next Stage 1 slice. Do not start Stage 2.
+Cel: Stage 1 slice 1.2. Requirements: AT-BOOT-004, AT-BOOT-005, AT-SEC-002 CI scans.
+Przeczytaj: AGENTS.md, docs/engineering/CURRENT_STATE.md, docs/engineering/APPROVED_PLAN.md, docs/engineering/TEST_PLAN_STAGE1.md, docs/engineering/OPERATIONS.md, .grok/skills/atlas-greenfield-bootstrap/SKILL.md, .grok/rules/30-security-privacy.md.
+Zakres: .env.example names only; CI runs format, lint, typecheck, tests, build, secret scan. No paid CI account. No API keys.
+Kryteria: T-BOOT-004, T-BOOT-005 with command evidence.
+Na końcu: update docs, commit, write NEXT_PROMPT. A1: continue to slice 1.3. Do not start Stage 2.
 ```
