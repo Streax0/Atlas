@@ -1,0 +1,55 @@
+import os
+import subprocess
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+os.environ["DATABASE_URL"] = os.environ.get(
+    "DATABASE_URL",
+    "postgresql+psycopg://atlas:atlas_dev_only@127.0.0.1:5432/atlas_test",
+)
+os.environ.setdefault("ATLAS_ENV", "test")
+os.environ.setdefault("ATLAS_LOGIN_MAX_FAILURES", "5")
+os.environ.setdefault("ATLAS_LOGIN_LOCK_MINUTES", "15")
+
+from atlas_api.db import get_engine, reset_engine
+from atlas_api.main import create_app
+
+API_DIR = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_database() -> Iterator[None]:
+    reset_engine()
+    env = os.environ.copy()
+    subprocess.run(
+        [str(API_DIR / ".venv/bin/alembic"), "upgrade", "head"],
+        cwd=API_DIR,
+        env=env,
+        check=True,
+    )
+    yield
+
+
+@pytest.fixture()
+def client(migrated_database: None) -> Iterator[TestClient]:
+    reset_engine()
+    engine = get_engine()
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "TRUNCATE audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
+            )
+        )
+    with TestClient(create_app()) as test_client:
+        yield test_client
+
+
+def csrf_headers(client: TestClient) -> dict[str, str]:
+    response = client.get("/api/v1/auth/csrf")
+    assert response.status_code == 200
+    token = response.json()["csrf_token"]
+    return {"X-CSRF-Token": token}

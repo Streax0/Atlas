@@ -21,6 +21,18 @@ Deferred entities (not MVP): Topic, TopicRelation, LearningMethod, MethodEvidenc
 - Learning events append-only. Schedules derived from events + `algorithm_version`.
 - AI and derived rows store model/prompt/algorithm version.
 
+## Stage 1 physical tables
+
+Migration `0001_identity` creates: `users`, `sessions`, `login_throttles`, `workspaces`, `audit_events`.
+
+- `users.email` unique, `password_hash` Argon2id. User is the owner of itself.
+- `sessions.user_id` NOT NULL. Stores `token_hash` and `csrf_hash`, never the raw cookie.
+- `workspaces.user_id` NOT NULL. Default row created at registration.
+- `audit_events.user_id` nullable so a failed login for an unknown email can be recorded without a note body.
+- `login_throttles` is keyed by email + IP before a session exists. It is not a user content table.
+
+Upgrade and downgrade are tested on empty database `atlas_migrate`.
+
 ## Entities
 
 | Entity | Owner | Key relations | Delete |
