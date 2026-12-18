@@ -41,6 +41,7 @@ Recorded 2026-12-18 on the Stage 1 VM.
 
 Recorded again 2026-12-18 on code HEAD `8007ed6`.
 
+- clean clone of `6aff24b` → `./scripts/start.sh` → UI 200, `/health` 200 with `request_id`, `/ready` 200
 - `./scripts/start.sh` then `curl /health` → 200 with `request_id`; `curl /ready` → 200
 - `sudo pg_ctlcluster 19 main stop` → `/ready` 503 `not_ready`; `/health` 200; cluster start → `/ready` 200
 - `./scripts/ci.sh` → exit 0, `ci.sh: green`, 25 passed, `secret-scan: clean`, `audit-forbidden: clean`

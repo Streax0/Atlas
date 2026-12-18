@@ -6,7 +6,7 @@ Dowód: komenda + data + wynik albo ścieżka do raportu/screenshotu.
 | ID | Feature | Status | Dowód | Notatki |
 |---|---|---|---|---|
 | AT-BOOT-001 | Repo layout and lockfiles | VERIFIED | 2026-12-18 tree has `apps/web`, `apps/api`, `apps/web/package-lock.json`, `apps/api/requirements.txt`, README start steps | `.grok/` and `docs/` are tracked. |
-| AT-BOOT-002 | One-command start | IMPLEMENTED | 2026-12-18 live `./scripts/start.sh`; `/health` 200; UI `:5173` 200 | Clean-clone start of the close-out commit is still required before VERIFIED. |
+| AT-BOOT-002 | One-command start | VERIFIED | 2026-12-18 clean clone of `6aff24b` into `/tmp/atlas-clean-stage1`, then `./scripts/start.sh` → UI 200, `/health` 200, `/ready` 200; Uvicorn cwd was the clone and used `--no-proxy-headers` | The follow-up commit only records this result. |
 | AT-BOOT-003 | Health and ready | VERIFIED | 2026-12-18 `sudo pg_ctlcluster 19 main stop` → `/ready` 503 `not_ready`; `/health` 200; cluster start → `/ready` 200 | Unit test uses an unreachable `DATABASE_URL`, not a stopped cluster. |
 | AT-BOOT-004 | CI script | VERIFIED | 2026-12-18 `./scripts/ci.sh` → exit 0, `ci.sh: green`, 25 passed; `.github/workflows/ci.yml` runs `bash scripts/ci.sh` | Remote Origin check result is recorded after push. Local script is the observed gate. |
 | AT-BOOT-005 | Secrets hygiene | VERIFIED | 2026-12-18 `scripts/secret-scan.sh` → `secret-scan: clean`; `.env.example` names only; `.env` gitignored and absent | |
