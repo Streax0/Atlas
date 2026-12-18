@@ -9,7 +9,7 @@
   - Browser: consent checkbox starts off; proposal with consent off shows `Zgoda na wysłanie danych do OpenAI jest wyłączona.`; saved key is absent from the page and only `9f3a` remains
   - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/`
 - **Błędy:** live OpenAI was not called. No API key was requested or used.
-- **Commit / hash:** zapisany po commicie tej zmiany.
+- **Commit / hash:** `5c49b8f91326d0b569f65cf1b2911949adaa82f3`
 - **Samokrytyka:** proposal generation in the browser was not completed, because that would send page text to OpenAI. Accept and undo were checked by API tests with a scripted provider. Cancel is in-process. Cost is an estimate from price table `2026-12-18`, and an unknown model stores a null cost.
 
 ## NEXT_PROMPT

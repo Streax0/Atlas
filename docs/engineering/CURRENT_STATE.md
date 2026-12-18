@@ -8,7 +8,7 @@ LOOP: CONTINUE
 |---|---|
 | Etap | 3 Platforma AI |
 | Aktywny slice | Provider, zgoda, klucz, limity, ledger, AIProposal |
-| Branch / commit | cursor/stage-3-ai-0a08; hash zapisany w handoffie po commicie |
+| Branch / commit | cursor/stage-3-ai-0a08 `5c49b8f91326d0b569f65cf1b2911949adaa82f3` |
 | Środowisko | Linux; Node v22.24.0; Python 3.12.3; PostgreSQL 19.0 on 5432; Chrome present |
 | Ostatni checkpoint | 2026-12-18: `./scripts/ci.sh` → `ci.sh: green`, 45 passed. Browser: consent off blocks a proposal; saved key shows only last4. |
 | Blokady | Live OpenAI call not made: plan forbids asking for a key and sending data to an external provider. Independent review of Stage 3 is not done. |
