@@ -1,0 +1,24 @@
+# Secrets and local env. Never ignore .grok/ or docs/.
+.env
+.env.*
+!.env.example
+
+# Python
+apps/api/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.egg-info/
+
+# Node
+node_modules/
+apps/web/dist/
+apps/web/coverage/
+
+# Runtime
+.atlas-logs/
+.atlas-stop
+*.log
+.DS_Store
