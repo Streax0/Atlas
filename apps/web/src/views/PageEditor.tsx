@@ -735,11 +735,21 @@ export function PageEditor({
           }}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M8 3v10M3 8h10"
+            <rect
+              x="2.4"
+              y="2.4"
+              width="11.2"
+              height="11.2"
+              rx="2.4"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M8 5.2v5.6M5.2 8h5.6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
               strokeLinecap="round"
             />
           </svg>
@@ -754,10 +764,10 @@ export function PageEditor({
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path
-              d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"
+              d="M4 10.2 8 6.2l4 4"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -773,10 +783,10 @@ export function PageEditor({
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path
-              d="M8 3.5v9M4.5 9 8 12.5 11.5 9"
+              d="M4 5.8 8 9.8l4-4"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -792,11 +802,12 @@ export function PageEditor({
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path
-              d="M4 4l8 8M12 4l-8 8"
+              d="M3.6 5h8.8M6.2 5V3.8h3.6V5M5.2 5l.5 7.2h4.6L10.8 5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.4"
+              strokeWidth="1.2"
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
           </svg>
         </button>
