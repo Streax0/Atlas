@@ -39,6 +39,10 @@ Stage 3 screenshots, 2026-12-18, desktop 1280 and narrow 390:
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/proposal-consent-off-desktop.png`
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/settings-desktop.png`
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/settings-narrow.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3-review-fixes/proposal-consent-off-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3-review-fixes/proposal-consent-off-narrow.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3-review-fixes/settings-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3-review-fixes/settings-narrow.png`
 
 Redesign screenshots, 2026-12-18, desktop 1280 and narrow 390:
 
