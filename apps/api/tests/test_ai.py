@@ -1,0 +1,331 @@
+import json
+import threading
+import time
+from collections.abc import Callable
+
+from fastapi.testclient import TestClient
+
+from atlas_api.ai.provider import CancelCheck, ProviderError, ProviderResult
+from atlas_api.ai.runtime import set_provider_factory
+from tests.conftest import csrf_headers
+
+PASSWORD = "correct-horse-1"
+KEY = "local-test-key-9f3a"
+
+
+class ScriptedProvider:
+    name = "openai"
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.seen_keys: list[str] = []
+        self.handler: Callable[..., ProviderResult] | None = None
+        self.failures: list[ProviderError] = []
+        self.hold = threading.Event()
+        self.entered = threading.Event()
+        self.block = False
+
+    def complete(
+        self,
+        *,
+        api_key: str,
+        model: str,
+        system: str,
+        user: str,
+        timeout: float,
+        cancelled: CancelCheck,
+    ) -> ProviderResult:
+        self.calls += 1
+        self.seen_keys.append(api_key)
+        self.entered.set()
+        if self.block:
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                if cancelled():
+                    raise ProviderError("cancelled", "Żądanie zostało anulowane.", retryable=False)
+                if self.hold.wait(0.05):
+                    break
+            else:
+                raise ProviderError(
+                    "provider_timeout", "Dostawca nie odpowiedział w limicie czasu.", retryable=True
+                )
+        if self.failures:
+            raise self.failures.pop(0)
+        if self.handler is not None:
+            return self.handler(user)
+        return ProviderResult(
+            text=json.dumps({"title": "Po zmianie", "text": "Nowy tekst strony."}),
+            input_tokens=11,
+            output_tokens=7,
+            model=model,
+        )
+
+
+def _register(client: TestClient, email: str) -> None:
+    client.cookies.clear()
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": PASSWORD},
+        headers=csrf_headers(client),
+    )
+    assert response.status_code == 201
+
+
+def _page(client: TestClient, title: str, text: str) -> str:
+    created = client.post(
+        "/api/v1/pages",
+        json={"title": title},
+        headers=csrf_headers(client),
+    )
+    assert created.status_code == 201
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": title,
+            "base_version": 1,
+            "idempotency_key": f"save-{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200
+    return page_id
+
+
+def _enable(client: TestClient, *, consent: bool = True, key: str | None = KEY) -> None:
+    body: dict[str, object] = {"consent_granted": consent}
+    if key is not None:
+        body["api_key"] = key
+    response = client.put("/api/v1/ai/settings", json=body, headers=csrf_headers(client))
+    assert response.status_code == 200, response.text
+
+
+def _wait(client: TestClient, request_id: str) -> dict[str, object]:
+    deadline = time.time() + 15
+    while time.time() < deadline:
+        response = client.get(f"/api/v1/ai/requests/{request_id}")
+        assert response.status_code == 200
+        body = response.json()
+        if body["status"] != "running":
+            return body
+        time.sleep(0.05)
+    raise AssertionError("request stayed running")
+
+
+def test_consent_defaults_off_and_blocks_provider(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-consent@example.com")
+    settings = client.get("/api/v1/ai/settings")
+    assert settings.status_code == 200
+    assert settings.json()["consent_granted"] is False
+    assert settings.json()["recipient"] == "OpenAI"
+    assert "tekst strony" in settings.json()["sent_fields"]
+    page_id = _page(client, "Notatka", "Tajny tekst")
+    blocked = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Skróć"},
+        headers=csrf_headers(client),
+    )
+    assert blocked.status_code == 403
+    assert blocked.json()["code"] == "consent_required"
+    assert provider.calls == 0
+
+
+def test_key_never_returned_and_other_user_cannot_read_settings(client: TestClient) -> None:
+    _register(client, "ai-owner@example.com")
+    _enable(client)
+    settings = client.get("/api/v1/ai/settings")
+    body = settings.json()
+    assert body["key_configured"] is True
+    assert body["key_last4"] == "9f3a"
+    assert KEY not in settings.text
+    assert "ciphertext" not in settings.text
+    _register(client, "ai-other@example.com")
+    other = client.get("/api/v1/ai/settings")
+    assert other.json()["key_configured"] is False
+    assert KEY not in other.text
+
+
+def test_proposal_diff_accept_and_undo(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-proposal@example.com")
+    _enable(client)
+    page_id = _page(client, "Notatka", "Stary tekst")
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Przepisz"},
+        headers=csrf_headers(client),
+    )
+    assert started.status_code == 202
+    finished = _wait(client, started.json()["id"])
+    assert finished["status"] == "completed"
+    assert finished["input_tokens"] == 11
+    assert finished["output_tokens"] == 7
+    proposal = finished["proposal"]
+    assert isinstance(proposal, dict)
+    assert proposal["status"] == "pending"
+    assert "Stary tekst" in str(proposal["diff_text"])
+    assert "Nowy tekst strony." in str(proposal["diff_text"])
+    page = client.get(f"/api/v1/pages/{page_id}")
+    assert page.json()["plain_text"] == "Stary tekst"
+    usage = client.get("/api/v1/ai/usage")
+    assert usage.json()["entries"][0]["input_tokens"] == 11
+    assert usage.json()["entries"][0]["output_tokens"] == 7
+    assert usage.json()["entries"][0]["request_id"] == started.json()["id"]
+    accepted = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert accepted.status_code == 200
+    assert accepted.json()["page"]["plain_text"] == "Nowy tekst strony."
+    assert accepted.json()["page"]["version"] == 3
+    undone = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/undo",
+        headers=csrf_headers(client),
+    )
+    assert undone.status_code == 200
+    assert undone.json()["page"]["plain_text"] == "Stary tekst"
+    assert undone.json()["proposal"]["status"] == "undone"
+
+
+def test_retry_then_success_records_one_ledger_row(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    provider.failures.append(ProviderError("provider_unavailable", "chwilowo", retryable=True))
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-retry@example.com")
+    _enable(client)
+    page_id = _page(client, "Retry", "Tekst")
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    finished = _wait(client, started.json()["id"])
+    assert finished["status"] == "completed"
+    assert provider.calls == 2
+    usage = client.get("/api/v1/ai/usage").json()["entries"]
+    assert len(usage) == 1
+
+
+def test_timeout_writes_no_proposal(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    provider.block = True
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-timeout@example.com")
+    _enable(client)
+    page_id = _page(client, "Czas", "Tekst")
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    finished = _wait(client, started.json()["id"])
+    assert finished["status"] == "timeout"
+    assert finished["proposal"] is None
+    assert client.get("/api/v1/ai/usage").json()["entries"] == []
+
+
+def test_cancel_stops_a_running_request(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    provider.block = True
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-cancel@example.com")
+    _enable(client)
+    page_id = _page(client, "Anuluj", "Tekst")
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    assert provider.entered.wait(2)
+    cancelled = client.post(
+        f"/api/v1/ai/requests/{started.json()['id']}/cancel",
+        headers=csrf_headers(client),
+    )
+    assert cancelled.status_code == 200
+    finished = _wait(client, started.json()["id"])
+    assert finished["status"] == "cancelled"
+    assert client.get(f"/api/v1/pages/{page_id}").json()["plain_text"] == "Tekst"
+
+
+def test_rate_limit_blocks_without_a_ledger_row(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-rate@example.com")
+    _enable(client)
+    page_id = _page(client, "Limit", "Tekst")
+    for index in range(10):
+        started = client.post(
+            "/api/v1/ai/proposals",
+            json={"page_id": page_id, "instruction": f"Popraw {index}"},
+            headers=csrf_headers(client),
+        )
+        assert started.status_code == 202
+        assert _wait(client, started.json()["id"])["status"] == "completed"
+    blocked = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Jeszcze raz"},
+        headers=csrf_headers(client),
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "rate_limited"
+    assert len(client.get("/api/v1/ai/usage").json()["entries"]) == 10
+
+
+def test_spend_cap_blocks_after_recorded_cost(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-spend@example.com")
+    _enable(client)
+    blank = client.get("/api/v1/ai/settings")
+    assert blank.json()["monthly_cap_micros"] is None
+    capped = client.put(
+        "/api/v1/ai/settings",
+        json={"monthly_cap_micros": 1},
+        headers=csrf_headers(client),
+    )
+    assert capped.status_code == 200
+    page_id = _page(client, "Budżet", "Tekst")
+    first = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    assert _wait(client, first.json()["id"])["status"] == "completed"
+    blocked = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Znowu"},
+        headers=csrf_headers(client),
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "spend_limited"
+    assert len(client.get("/api/v1/ai/usage").json()["entries"]) == 1
+
+
+def test_other_user_cannot_read_request_or_proposal(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-idor-a@example.com")
+    _enable(client)
+    page_id = _page(client, "Prywatna", "Sekret A")
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    finished = _wait(client, started.json()["id"])
+    proposal = finished["proposal"]
+    assert isinstance(proposal, dict)
+    _register(client, "ai-idor-b@example.com")
+    hidden = client.get(f"/api/v1/ai/requests/{started.json()['id']}")
+    assert hidden.status_code == 404
+    assert "Sekret A" not in hidden.text
+    proposal_hidden = client.get(f"/api/v1/ai/proposals/{proposal['id']}")
+    assert proposal_hidden.status_code == 404
+    assert client.get("/api/v1/ai/usage").json()["entries"] == []

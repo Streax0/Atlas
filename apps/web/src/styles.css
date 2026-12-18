@@ -407,6 +407,48 @@ button.row-action:hover,
   font-size: 0.85rem;
 }
 
+.ai-settings,
+.ai-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 42rem;
+}
+
+.ai-proposal {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.ai-proposal textarea,
+.ai-preview,
+.ai-diff pre {
+  width: 100%;
+  white-space: pre-wrap;
+  font: inherit;
+}
+
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.8rem 0;
+}
+
+.check input {
+  width: auto;
+  margin-top: 0.2rem;
+}
+
+.ai-proposal textarea {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: inherit;
+  border-radius: 8px;
+}
+
 .sidebar-foot {
   margin-top: auto;
   padding-top: 0.8rem;

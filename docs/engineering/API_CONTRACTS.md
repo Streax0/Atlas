@@ -48,3 +48,18 @@ JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a
 | POST | `/api/v1/pages/{id}/placements` | session + CSRF | second folder reference, same page id |
 | GET | `/api/v1/trash` | session | caller trash only |
 | GET | `/api/v1/search?q=` | session | owner filter in SQL; empty query 422 |
+
+## Stage 3 endpoints
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/ai/settings` | session | consent, key last4, blank spend cap; never the key |
+| PUT | `/api/v1/ai/settings` | session + CSRF | consent, key, optional monthly cap in micros |
+| GET | `/api/v1/ai/usage` | session | caller ledger only |
+| POST | `/api/v1/ai/proposals` | session + CSRF | 202; 403 when consent is off; no provider call |
+| GET | `/api/v1/ai/requests/{id}` | session | status and proposal when complete |
+| POST | `/api/v1/ai/requests/{id}/cancel` | session + CSRF | marks a running request for cancel |
+| GET | `/api/v1/ai/proposals/{id}` | session | diff for the owner |
+| POST | `/api/v1/ai/proposals/{id}/accept` | session + CSRF | writes a new page version |
+| POST | `/api/v1/ai/proposals/{id}/reject` | session + CSRF | leaves the page unchanged |
+| POST | `/api/v1/ai/proposals/{id}/undo` | session + CSRF | restores the base document as a new version |

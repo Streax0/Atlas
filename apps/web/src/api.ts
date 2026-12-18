@@ -292,6 +292,129 @@ export function undoPage(
   });
 }
 
+export type AiSettings = {
+  provider: string;
+  consent_granted: boolean;
+  key_configured: boolean;
+  key_last4: string | null;
+  monthly_cap_micros: number | null;
+  recipient: string;
+  sent_fields: string[];
+};
+
+export type AiUsage = {
+  entries: {
+    id: string;
+    request_id: string;
+    provider: string;
+    model: string;
+    input_tokens: number;
+    output_tokens: number;
+    cost_micros: number | null;
+    price_table_version: string;
+  }[];
+};
+
+export type AiProposal = {
+  id: string;
+  page_id: string;
+  request_id: string;
+  status: string;
+  base_version: number;
+  accepted_version: number | null;
+  base_title: string;
+  base_text: string;
+  proposed_title: string;
+  proposed_text: string;
+  diff_text: string;
+  model: string;
+};
+
+export type AiRequest = {
+  id: string;
+  status: string;
+  error_code: string | null;
+  model: string;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  proposal: AiProposal | null;
+};
+
+export async function getAiSettings(): Promise<AiSettings> {
+  const response = await fetch("/api/v1/ai/settings", {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as AiSettings;
+}
+
+export function saveAiSettings(body: {
+  consent_granted?: boolean;
+  api_key?: string;
+  clear_key?: boolean;
+  monthly_cap_micros?: number | null;
+}): Promise<AiSettings> {
+  return mutate<AiSettings>("/api/v1/ai/settings", body, "PUT");
+}
+
+export async function getAiUsage(): Promise<AiUsage> {
+  const response = await fetch("/api/v1/ai/usage", { credentials: "include" });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as AiUsage;
+}
+
+export function startAiProposal(
+  pageId: string,
+  instruction: string,
+): Promise<{ id: string; status: string }> {
+  return mutate<{ id: string; status: string }>("/api/v1/ai/proposals", {
+    page_id: pageId,
+    instruction,
+  });
+}
+
+export async function getAiRequest(requestId: string): Promise<AiRequest> {
+  const response = await fetch(`/api/v1/ai/requests/${requestId}`, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as AiRequest;
+}
+
+export function cancelAiRequest(
+  requestId: string,
+): Promise<{ id: string; status: string }> {
+  return mutate<{ id: string; status: string }>(
+    `/api/v1/ai/requests/${requestId}/cancel`,
+  );
+}
+
+export function acceptAiProposal(
+  proposalId: string,
+): Promise<{ proposal: AiProposal; page: PageDetail }> {
+  return mutate<{ proposal: AiProposal; page: PageDetail }>(
+    `/api/v1/ai/proposals/${proposalId}/accept`,
+  );
+}
+
+export function rejectAiProposal(proposalId: string): Promise<AiProposal> {
+  return mutate<AiProposal>(`/api/v1/ai/proposals/${proposalId}/reject`);
+}
+
+export function undoAiProposal(
+  proposalId: string,
+): Promise<{ proposal: AiProposal; page: PageDetail }> {
+  return mutate<{ proposal: AiProposal; page: PageDetail }>(
+    `/api/v1/ai/proposals/${proposalId}/undo`,
+  );
+}
+
 export function placePage(
   pageId: string,
   folderId: string,

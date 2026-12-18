@@ -1,6 +1,6 @@
 # Domain/Data Model
 
-Stage 0 entity-level model. ACCEPTED with the plan on 2026-12-18. Stage 1 migrations cover identity and the default workspace.
+Stage 0 entity-level model. ACCEPTED with the plan on 2026-12-18. Stage 1 migrations cover identity and the default workspace. Migration `0005_ai_platform` stores consent, encrypted provider keys, AI requests, the usage ledger, and proposals.
 
 ## Domain map
 

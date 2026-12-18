@@ -38,14 +38,14 @@ Epic map: each pack ID is the parent. Atomic children keep the same domain.
 | AT-WS-011 | AT-WS-004 | Shared page without copy | the same page id can be referenced from two places; there is still one stored page | T-WS-011 | 2 | M | VERIFIED |
 | AT-WS-005 | AT-WS-005 | FTS | search returns only owner hits; empty query and no-hit states exist | T-WS-005 | 2 | M | VERIFIED |
 | AT-WS-010 | AT-WS-001 | Formula and code render | valid KaTeX renders; invalid formula shows error; code block preserved | T-WS-010 | 2 | M | VERIFIED |
-| AT-AI-001 | AT-AI-001 | Provider interface | one interface for capabilities, errors, usage; OpenAI adapter implements it | T-AI-001 | 3 | M | NOT STARTED |
-| AT-AI-005 | AT-AI-001 | Timeouts retries cancel | timeout, bounded retry, cancel are tested with a fake provider | T-AI-005 | 3 | M | NOT STARTED |
-| AT-AI-006 | AT-AI-001 | Usage ledger | ledger row matches provider usage fields for a completed call | T-AI-006 | 3 | M | NOT STARTED |
-| AT-AI-007 | AT-AI-001 | Keys server-side | key never in client bundle, logs, or API JSON | T-AI-007 | 3 | M | NOT STARTED |
-| AT-AI-002 | AT-AI-002 | Consent default off | with consent off, no outbound provider call; UI shows what would be sent | T-AI-002 | 3 | M | NOT STARTED |
-| AT-AI-003 | AT-AI-003 | AIProposal | note change is a diff; accept writes a new version; undo restores | T-AI-003 | 3 | M | NOT STARTED |
-| AT-AI-008 | AT-AI-001 | Live OpenAI check | live call recorded, or status UNVERIFIED with reason (no key/consent) | T-AI-008 | 3 | M | NOT STARTED |
-| AT-AI-010 | AT-AI-001 | Request and spend limits | configured rate/spend limit blocks a new call and writes no silent overage; user cap stays blank until set | T-AI-010 | 3 | M | NOT STARTED |
+| AT-AI-001 | AT-AI-001 | Provider interface | one interface for capabilities, errors, usage; OpenAI adapter implements it | T-AI-001 | 3 | M | IMPLEMENTED |
+| AT-AI-005 | AT-AI-001 | Timeouts retries cancel | timeout, bounded retry, cancel are tested with a fake provider | T-AI-005 | 3 | M | IMPLEMENTED |
+| AT-AI-006 | AT-AI-001 | Usage ledger | ledger row matches provider usage fields for a completed call | T-AI-006 | 3 | M | IMPLEMENTED |
+| AT-AI-007 | AT-AI-001 | Keys server-side | key never in client bundle, logs, or API JSON | T-AI-007 | 3 | M | IMPLEMENTED |
+| AT-AI-002 | AT-AI-002 | Consent default off | with consent off, no outbound provider call; UI shows what would be sent | T-AI-002 | 3 | M | IMPLEMENTED |
+| AT-AI-003 | AT-AI-003 | AIProposal | note change is a diff; accept writes a new version; undo restores | T-AI-003 | 3 | M | IMPLEMENTED |
+| AT-AI-008 | AT-AI-001 | Live OpenAI check | live call recorded, or status UNVERIFIED with reason (no key/consent) | T-AI-008 | 3 | M | UNVERIFIED |
+| AT-AI-010 | AT-AI-001 | Request and spend limits | configured rate/spend limit blocks a new call and writes no silent overage; user cap stays blank until set | T-AI-010 | 3 | M | IMPLEMENTED |
 | AT-AI-004 | AT-AI-004 | Extra provider adapters | Gemini, Anthropic, and Ollama each implement the same provider interface | T-AI-004 | 3+ | L | NOT STARTED |
 | AT-AI-009 | AT-AI-004 | Routing by cost/quality/speed | chosen route is recorded with the reason; user can override | T-AI-009 | 3+ | L | NOT STARTED |
 | AT-DOC-001 | AT-DOC-001 | Upload validation | content MIME sniff; oversize rejected; other user cannot upload into A | T-DOC-001 | 4 | M | NOT STARTED |

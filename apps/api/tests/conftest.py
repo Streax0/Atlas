@@ -14,7 +14,12 @@ os.environ["DATABASE_URL"] = os.environ.get(
 os.environ.setdefault("ATLAS_ENV", "test")
 os.environ.setdefault("ATLAS_LOGIN_MAX_FAILURES", "5")
 os.environ.setdefault("ATLAS_LOGIN_LOCK_MINUTES", "15")
+os.environ.setdefault("ATLAS_AI_KEY_SECRET", "test-only-ai-key-secret")
+os.environ.setdefault("ATLAS_AI_TIMEOUT_SECONDS", "2")
+os.environ.setdefault("ATLAS_AI_RETRY_BACKOFF_MS", "0")
+os.environ.setdefault("ATLAS_AI_MAX_REQUESTS_PER_MINUTE", "10")
 
+from atlas_api.ai.runtime import reset_provider_factory
 from atlas_api.db import get_engine, reset_engine
 from atlas_api.main import create_app
 
@@ -41,11 +46,13 @@ def client(migrated_database: None) -> Iterator[TestClient]:
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE page_save_receipts, page_placements, page_links, page_versions, blocks, pages, folders, csrf_challenges, audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
+                "TRUNCATE ai_proposals, usage_ledger, ai_requests, ai_provider_configs, page_save_receipts, page_placements, page_links, page_versions, blocks, pages, folders, csrf_challenges, audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
             )
         )
+    reset_provider_factory()
     with TestClient(create_app()) as test_client:
         yield test_client
+    reset_provider_factory()
 
 
 def csrf_headers(client: TestClient) -> dict[str, str]:

@@ -17,6 +17,13 @@ class Settings(BaseSettings):
         default="http://127.0.0.1:5173,http://localhost:5173",
         alias="ATLAS_CORS_ORIGINS",
     )
+    ai_key_secret: str = Field(default="", alias="ATLAS_AI_KEY_SECRET")
+    ai_timeout_seconds: float = Field(default=20, alias="ATLAS_AI_TIMEOUT_SECONDS")
+    ai_max_retries: int = Field(default=2, alias="ATLAS_AI_MAX_RETRIES")
+    ai_retry_backoff_ms: int = Field(default=200, alias="ATLAS_AI_RETRY_BACKOFF_MS")
+    ai_max_requests_per_minute: int = Field(default=10, alias="ATLAS_AI_MAX_REQUESTS_PER_MINUTE")
+    openai_model: str = Field(default="gpt-4o-mini", alias="ATLAS_OPENAI_MODEL")
+    openai_base_url: str = Field(default="https://api.openai.com/v1", alias="ATLAS_OPENAI_BASE_URL")
 
     @property
     def cors_origin_list(self) -> list[str]:

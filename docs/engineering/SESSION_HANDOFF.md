@@ -1,22 +1,23 @@
 # Session Handoff
 
-- **Data / sesja:** 2026-12-18 Stage 2 notes layout
-- **Etap i slice:** Stage 2 layout on the Stage 2 branch. Stage 1 remains open. Stage 3 not started. PR 1 and PR 2 are not merged.
-- **Wymagania:** AT-WS-001 through AT-WS-012 were VERIFIED on `29fdca6`. The current layout needs a fresh review before those rows are treated as current. Screen reader UNVERIFIED. Remote CI UNVERIFIED.
-- **Pliki:** `apps/web/src/views/WorkspaceView.tsx`, `PageEditor.tsx`, `styles.css`, `apps/api/atlas_api/documents.py`
+- **Data / sesja:** 2026-12-18 Stage 3 AI platform
+- **Etap i slice:** Stage 3 on `cursor/stage-3-ai-0a08`. Stage 1 and Stage 2 history is on GitHub `main` at `9884b39`. Stage 3 is not closed.
+- **Wymagania:** AT-AI-001, AT-AI-002, AT-AI-003, AT-AI-005, AT-AI-006, AT-AI-007, AT-AI-010 implemented with local tests. AT-AI-008 UNVERIFIED. AT-AI-004 and AT-AI-009 stay deferred.
+- **Pliki:** `apps/api/atlas_api/ai/`, `apps/api/atlas_api/routers/ai.py`, `apps/api/alembic/versions/0005_ai_platform.py`, `apps/web/src/views/AiSettings.tsx`, `apps/web/src/views/AiProposalPanel.tsx`
 - **Komendy i wyniki:**
-  - Browser: login, sidebar tree, slash Escape removes `/`, bold click, `E=mc^2` rendered, invalid formula showed `Nie udało się wyświetlić formuły.`, code block `print(1)`, page link opened the target page, search hit for `Drugi akapit` after bold, page menu under the actions, narrow 390px page list hides the editor until a page is chosen
-  - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/modern-*.png`
-  - `./scripts/ci.sh` → `ci.sh: green`, 34 passed
-- **Błędy:** none in the layout browser pass. Origin CI still unverified. Orca speech was not observed.
-- **Commit / hash:** this handoff is written with the layout commit.
-- **Samokrytyka:** search snippets still include formula source, because the plain-text projection stores LaTeX. The page itself shows an error for an invalid formula. Pages saved before the plain-text fix keep the old spaced text until the next save. `stage-2-done` still points at `6d28c1b`.
+  - `./scripts/ci.sh` → `ci.sh: green`, 45 passed
+  - Browser: consent checkbox starts off; proposal with consent off shows `Zgoda na wysłanie danych do OpenAI jest wyłączona.`; saved key is absent from the page and only `9f3a` remains
+  - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/`
+- **Błędy:** live OpenAI was not called. No API key was requested or used.
+- **Commit / hash:** zapisany po commicie tej zmiany.
+- **Samokrytyka:** proposal generation in the browser was not completed, because that would send page text to OpenAI. Accept and undo were checked by API tests with a scripted provider. Cancel is in-process. Cost is an estimate from price table `2026-12-18`, and an unknown model stores a null cost.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Niezależny przegląd aktualnego układu na cursor/stage-2-workspace-0a08.
-Nie scalaj PR 1 ani PR 2 i nie zaczynaj Etapu 3, dopóki ten przegląd nie ma otwartego findingu critical albo high.
-Potem scal PR 1, potem PR 2, bez force. Jeśli merge jest zablokowany, zatrzymaj się i podaj dokładny blocker.
-Nie taguj stage-1-done. Remote CI zostaje UNVERIFIED.
+Cel: Niezależny przegląd Stage 3 na cursor/stage-3-ai-0a08 w Streax0/Atlas.
+Sprawdź AT-AI-001, AT-AI-002, AT-AI-003, AT-AI-005, AT-AI-006, AT-AI-007, AT-AI-010.
+AT-AI-008 zostaje UNVERIFIED: nie proś o klucz i nie wysyłaj danych do OpenAI.
+Nie taguj stage-3-done i nie zaczynaj Stage 4, dopóki review nie ma otwartego findingu critical albo high.
+Nie scalaj przez force. Remote CI zostaje UNVERIFIED, jeśli nie ma check run.
 ```

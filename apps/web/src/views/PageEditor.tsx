@@ -22,6 +22,7 @@ import {
 import { QuietBlockMath, QuietInlineMath } from "../editor/formulaNodes";
 import { PageLink } from "../editor/pageLink";
 import { t } from "../i18n";
+import { AiProposalPanel } from "./AiProposalPanel";
 
 type SaveState = "saved" | "saving" | "offline" | "conflict" | "error";
 type MenuMode = "slash" | "plus" | "formula" | "link" | null;
@@ -874,6 +875,15 @@ export function PageEditor({
       >
         <EditorContent editor={editor} />
       </div>
+      <AiProposalPanel
+        page={page}
+        offline={offline}
+        onDenied={onDenied}
+        onPage={(next) => {
+          applyServer(next);
+          onSaved();
+        }}
+      />
     </section>
   );
 }

@@ -11,6 +11,8 @@ Stage 1 views implemented 2026-12-18. Later views stay planned.
 | Page editor (Stage 2) | large title and blocks; slash or plus menu | `Wczytywanie…` | empty paragraph | saved text, rendered formula, code block | invalid formula shows `Nie udało się wyświetlić formuły.`; invalid document rejected by API | save error banner | `Brak połączenia. Tekst zostaje w tej przeglądarce…` | other user gets not found | `Konflikt zapisu` with keep server or keep mine | `Zapisywanie…` | `Zapisano` |
 | Search (Stage 2) | search field | N/A | N/A | hit list | `Podaj frazę wyszukiwania.` | API error banner | offline banner on the workspace | other user gets no hits | N/A | N/A | `Brak stron pasujących do tej frazy.` when there is no hit |
 | Upload (Stage 4) | planned | planned | planned | planned | planned | planned | planned | planned | N/A | planned | planned |
+| AI settings (Stage 3) | consent off, key field empty | `Wczytywanie…` | usage `Nie ma jeszcze zapisanych wywołań.` | last4 and ledger rows | short key rejected by API | API error banner | save disabled while offline | expired session returns to login | N/A | `Trwa zapisywanie…` | `Ustawienia AI zapisane.` |
+| AI proposal (Stage 3) | shows recipient and page text; consent off says nothing is sent | `Trwa przygotowanie propozycji…` | N/A | diff with accept and reject | empty instruction `Podaj polecenie.` | consent, key, timeout, or provider error | buttons disabled while offline | other user gets not found | page changed before accept → conflict | running request can be cancelled | accept changes the page; undo restores it |
 | Ask with citations (Stage 5) | planned | planned | planned | planned | planned | planned | planned | planned | N/A | planned | planned |
 
 Screenshots, 2026-12-18, desktop 1280 and narrow 390:
@@ -31,6 +33,12 @@ Stage 2 screenshots, 2026-12-18, desktop 1280 and narrow 390:
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/editor-narrow.png`
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/formula-narrow.png`
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/workspace-narrow.png`
+
+Stage 3 screenshots, 2026-12-18, desktop 1280 and narrow 390:
+
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/proposal-consent-off-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/settings-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage3/settings-narrow.png`
 
 Redesign screenshots, 2026-12-18, desktop 1280 and narrow 390:
 

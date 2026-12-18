@@ -27,6 +27,7 @@ import { Banner } from "../components/Banner";
 import { Field } from "../components/Field";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { t } from "../i18n";
+import { AiSettings } from "./AiSettings";
 import { PageEditor } from "./PageEditor";
 
 type WorkspaceViewProps = {
@@ -66,6 +67,7 @@ export function WorkspaceView({
     id: string;
     name: string;
   } | null>(null);
+  const [showAi, setShowAi] = useState(false);
 
   const handleError = useCallback(
     (err: ApiError) => {
@@ -652,6 +654,16 @@ export function WorkspaceView({
         ) : null}
         <div className="sidebar-foot">
           <p className="who">{email}</p>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setShowAi(true);
+              setSelectedPage(null);
+            }}
+          >
+            {t("ai.open")}
+          </button>
           <ThemeSwitch />
           <button
             type="button"
@@ -667,7 +679,14 @@ export function WorkspaceView({
         {loading ? <Banner tone="info">{t("state.loading")}</Banner> : null}
         {error ? <Banner tone="error">{error}</Banner> : null}
         {success ? <Banner tone="success">{success}</Banner> : null}
-        {!loading && workspace ? (
+        {!loading && workspace && showAi ? (
+          <AiSettings
+            offline={offline}
+            onDenied={onDenied}
+            onClose={() => setShowAi(false)}
+          />
+        ) : null}
+        {!loading && workspace && !showAi ? (
           selectedPage && tree ? (
             <PageEditor
               pageId={selectedPage}
