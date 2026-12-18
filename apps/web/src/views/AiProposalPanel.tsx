@@ -22,6 +22,20 @@ type AiProposalPanelProps = {
   onPage: (page: PageDetail) => void;
 };
 
+function requestError(code: string | null): string {
+  if (code === "provider_timeout") return t("ai.timeout");
+  if (
+    code === "key_required" ||
+    code === "key_secret_missing" ||
+    code === "provider_auth"
+  ) {
+    return t("ai.keyProblem");
+  }
+  if (code === "consent_required") return t("ai.consentBlocked");
+  if (code === "rate_limited" || code === "spend_limited") return t("ai.limit");
+  return t("ai.failed");
+}
+
 export function AiProposalPanel({
   page,
   offline,
@@ -62,7 +76,7 @@ export function AiProposalPanel({
             setError(t("ai.cancelled"));
             return;
           }
-          setError(t("ai.failed"));
+          setError(requestError(request.error_code));
         })
         .catch((err: ApiError) => {
           if (cancelled) return;

@@ -5,7 +5,13 @@ from collections.abc import Callable
 
 from fastapi.testclient import TestClient
 
-from atlas_api.ai.provider import CancelCheck, ProviderError, ProviderResult
+from atlas_api.ai.provider import (
+    CancelCheck,
+    ProviderCapabilities,
+    ProviderError,
+    ProviderResult,
+    estimate_cost_micros,
+)
 from atlas_api.ai.runtime import set_provider_factory
 from tests.conftest import csrf_headers
 
@@ -15,6 +21,7 @@ KEY = "local-test-key-9f3a"
 
 class ScriptedProvider:
     name = "openai"
+    capabilities = ProviderCapabilities(streaming=False, structured_output=False, embeddings=False)
 
     def __init__(self) -> None:
         self.calls = 0
@@ -178,6 +185,7 @@ def test_proposal_diff_accept_and_undo(client: TestClient) -> None:
     assert usage.json()["entries"][0]["input_tokens"] == 11
     assert usage.json()["entries"][0]["output_tokens"] == 7
     assert usage.json()["entries"][0]["request_id"] == started.json()["id"]
+    assert usage.json()["entries"][0]["cost_micros"] == 5
     accepted = client.post(
         f"/api/v1/ai/proposals/{proposal['id']}/accept",
         headers=csrf_headers(client),
@@ -192,6 +200,155 @@ def test_proposal_diff_accept_and_undo(client: TestClient) -> None:
     assert undone.status_code == 200
     assert undone.json()["page"]["plain_text"] == "Stary tekst"
     assert undone.json()["proposal"]["status"] == "undone"
+
+
+def test_snapshot_model_is_priced_and_counts_toward_the_cap(client: TestClient) -> None:
+    provider = ScriptedProvider()
+
+    def handler(user: str) -> ProviderResult:
+        return ProviderResult(
+            text=json.dumps({"title": "Po zmianie", "text": "Nowy tekst strony."}),
+            input_tokens=11,
+            output_tokens=7,
+            model="gpt-4o-mini-2024-07-18",
+        )
+
+    provider.handler = handler
+    set_provider_factory(lambda: provider)
+    assert estimate_cost_micros("gpt-4o-mini-2024-07-18", 11, 7) == 5
+    _register(client, "ai-snapshot@example.com")
+    _enable(client)
+    client.put(
+        "/api/v1/ai/settings",
+        json={"monthly_cap_micros": 1},
+        headers=csrf_headers(client),
+    )
+    page_id = _page(client, "Snapshot", "Tekst")
+    first = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    assert _wait(client, first.json()["id"])["status"] == "completed"
+    usage = client.get("/api/v1/ai/usage").json()["entries"]
+    assert usage[0]["model"] == "gpt-4o-mini-2024-07-18"
+    assert usage[0]["cost_micros"] == 5
+    blocked = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Znowu"},
+        headers=csrf_headers(client),
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "spend_limited"
+
+
+def test_unpriced_ledger_row_blocks_a_set_cap(client: TestClient) -> None:
+    provider = ScriptedProvider()
+
+    def handler(user: str) -> ProviderResult:
+        return ProviderResult(
+            text=json.dumps({"title": "Po zmianie", "text": "Nowy tekst strony."}),
+            input_tokens=11,
+            output_tokens=7,
+            model="unlisted-model",
+        )
+
+    provider.handler = handler
+    set_provider_factory(lambda: provider)
+    assert estimate_cost_micros("unlisted-model", 11, 7) is None
+    _register(client, "ai-unpriced@example.com")
+    _enable(client)
+    client.put(
+        "/api/v1/ai/settings",
+        json={"monthly_cap_micros": 1_000_000},
+        headers=csrf_headers(client),
+    )
+    page_id = _page(client, "Bez ceny", "Tekst")
+    first = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    assert _wait(client, first.json()["id"])["status"] == "completed"
+    usage = client.get("/api/v1/ai/usage").json()["entries"]
+    assert usage[0]["model"] == "unlisted-model"
+    assert usage[0]["cost_micros"] is None
+    blocked = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Znowu"},
+        headers=csrf_headers(client),
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "spend_limited"
+
+
+def test_retry_stops_at_the_configured_bound(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    provider.failures.extend(
+        [
+            ProviderError("provider_unavailable", "chwilowo", retryable=True),
+            ProviderError("provider_unavailable", "chwilowo", retryable=True),
+            ProviderError("provider_unavailable", "chwilowo", retryable=True),
+        ]
+    )
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-retry-bound@example.com")
+    _enable(client)
+    page_id = _page(client, "Granica", "Tekst")
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    finished = _wait(client, started.json()["id"])
+    assert finished["status"] == "failed"
+    assert provider.calls == 3
+    assert client.get("/api/v1/ai/usage").json()["entries"] == []
+
+
+def test_accept_refuses_a_page_with_a_formula(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-formula@example.com")
+    _enable(client)
+    created = client.post("/api/v1/pages", json={"title": "Wzór"}, headers=csrf_headers(client))
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": "Wzór",
+            "base_version": 1,
+            "idempotency_key": f"formula-{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [{"type": "text", "text": "Pole"}],
+                    },
+                    {"type": "blockMath", "attrs": {"latex": "E=mc^2"}},
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    proposal = _wait(client, started.json()["id"])["proposal"]
+    assert isinstance(proposal, dict)
+    refused = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "structured_page"
+    page = client.get(f"/api/v1/pages/{page_id}").json()
+    assert page["version"] == 2
+    assert page["content"]["content"][1]["type"] == "blockMath"
 
 
 def test_retry_then_success_records_one_ledger_row(client: TestClient) -> None:
@@ -329,3 +486,14 @@ def test_other_user_cannot_read_request_or_proposal(client: TestClient) -> None:
     proposal_hidden = client.get(f"/api/v1/ai/proposals/{proposal['id']}")
     assert proposal_hidden.status_code == 404
     assert client.get("/api/v1/ai/usage").json()["entries"] == []
+    request_id = started.json()["id"]
+    proposal_id = proposal["id"]
+    for path in (
+        f"/api/v1/ai/requests/{request_id}/cancel",
+        f"/api/v1/ai/proposals/{proposal_id}/accept",
+        f"/api/v1/ai/proposals/{proposal_id}/reject",
+        f"/api/v1/ai/proposals/{proposal_id}/undo",
+    ):
+        denied = client.post(path, headers=csrf_headers(client))
+        assert denied.status_code == 404
+        assert "Sekret A" not in denied.text

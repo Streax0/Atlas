@@ -41,12 +41,13 @@ def _error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": message})
 
 
-def config_for(db: Session, user: User) -> AIProviderConfig:
-    row = db.scalar(
-        select(AIProviderConfig).where(
-            AIProviderConfig.user_id == user.id, AIProviderConfig.provider == "openai"
-        )
+def config_for(db: Session, user: User, *, lock: bool = False) -> AIProviderConfig:
+    query = select(AIProviderConfig).where(
+        AIProviderConfig.user_id == user.id, AIProviderConfig.provider == "openai"
     )
+    if lock:
+        query = query.with_for_update()
+    row = db.scalar(query)
     if row is None:
         row = AIProviderConfig(user_id=user.id, provider="openai", consent_granted=False)
         db.add(row)
@@ -63,6 +64,11 @@ def settings_out(row: AIProviderConfig) -> dict[str, object]:
         "monthly_cap_micros": row.monthly_cap_micros,
         "recipient": "OpenAI",
         "sent_fields": ["tytuł strony", "tekst strony", "polecenie"],
+        "capabilities": {
+            "streaming": current_provider().capabilities.streaming,
+            "structured_output": current_provider().capabilities.structured_output,
+            "embeddings": current_provider().capabilities.embeddings,
+        },
     }
 
 
@@ -102,6 +108,24 @@ def save_settings(
     return row
 
 
+def _plain_text_document(document: dict[str, object]) -> bool:
+    content = document.get("content")
+    if not isinstance(content, list):
+        return False
+    for node in content:
+        if not isinstance(node, dict) or node.get("type") != "paragraph":
+            return False
+        children = node.get("content")
+        if children is None:
+            continue
+        if not isinstance(children, list):
+            return False
+        for child in children:
+            if not isinstance(child, dict) or child.get("type") not in {"text", "hardBreak"}:
+                return False
+    return True
+
+
 def document_from_text(text: str) -> dict[str, object]:
     paragraphs: list[dict[str, object]] = []
     for line in text.split("\n"):
@@ -137,6 +161,18 @@ def _month_spend(db: Session, user_id: uuid.UUID) -> int:
     return int(total or 0)
 
 
+def _month_has_unpriced(db: Session, user_id: uuid.UUID) -> bool:
+    start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    row = db.scalar(
+        select(UsageLedger.id).where(
+            UsageLedger.user_id == user_id,
+            UsageLedger.created_at >= start,
+            UsageLedger.cost_micros.is_(None),
+        )
+    )
+    return row is not None
+
+
 def _recent_requests(db: Session, user_id: uuid.UUID) -> int:
     since = datetime.now(UTC) - timedelta(minutes=1)
     total = db.scalar(
@@ -156,7 +192,7 @@ def start_proposal(db: Session, user: User, page_id: uuid.UUID, instruction: str
     page = db.scalar(select(Page).where(Page.id == page_id, Page.user_id == user.id))
     if page is None or page.deleted_at is not None:
         raise _error(404, "not_found", "Nie znaleziono strony.")
-    config = config_for(db, user)
+    config = config_for(db, user, lock=True)
     if not config.consent_granted:
         raise _error(
             403,
@@ -168,9 +204,8 @@ def start_proposal(db: Session, user: User, page_id: uuid.UUID, instruction: str
     settings = get_settings()
     if _recent_requests(db, user.id) >= settings.ai_max_requests_per_minute:
         raise _error(429, "rate_limited", "Limit żądań AI został osiągnięty.")
-    if (
-        config.monthly_cap_micros is not None
-        and _month_spend(db, user.id) >= config.monthly_cap_micros
+    if config.monthly_cap_micros is not None and (
+        _month_has_unpriced(db, user.id) or _month_spend(db, user.id) >= config.monthly_cap_micros
     ):
         raise _error(429, "spend_limited", "Limit wydatków AI został osiągnięty.")
     request = AIRequest(
@@ -408,6 +443,12 @@ def accept_proposal(db: Session, user: User, proposal_id: uuid.UUID) -> dict[str
     )
     if page is None or page.deleted_at is not None:
         raise _error(404, "not_found", "Nie znaleziono strony.")
+    if not _plain_text_document(page.content):
+        raise _error(
+            409,
+            "structured_page",
+            "Ta strona ma bloki inne niż zwykły tekst. Propozycja nie została zapisana.",
+        )
     if page.version != proposal.base_version:
         raise HTTPException(
             status_code=409,
