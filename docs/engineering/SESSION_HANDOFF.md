@@ -11,13 +11,13 @@
   - Limit `1.50` zapisał `monthly_cap_micros` 1500000 i pole pokazało `1.5`
   - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stages-1-3-fixes/`
 - **Błędy:** live OpenAI was not called. No API key was requested or used.
-- **Commit / hash:** poprawki jeszcze nie są w commicie; poprzedni HEAD `99bd8743d2053ee969a4238a58bc20fd615e5efe`
+- **Commit / hash:** poprawki `dba33d51caea2edf5295ff6b83f97aaf0d70be79`. HEAD do przeglądu to commit dokumentacji, który zapisuje ten hash; sprawdź `git rev-parse HEAD`.
 - **Samokrytyka:** podgląd wysyłki w otwartej propozycji nadal pokazuje `plain_text`, więc źródło formuły widać dopiero po otwarciu propozycji. Akceptacja strony ze wzorem nadal zwraca `structured_page`.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Wypchnij poprawki na cursor/stage-3-ai-0a08 w Streax0/Atlas i uruchom świeży niezależny przegląd nowego HEAD.
+Cel: Świeży niezależny przegląd HEAD gałęzi cursor/stage-3-ai-0a08 w Streax0/Atlas po poprawkach z `dba33d5`.
 Nie taguj stage-3-done, nie scalaj PR 1 i nie zaczynaj Stage 4.
 AT-AI-008 zostaje UNVERIFIED: nie proś o klucz i nie wysyłaj danych do OpenAI.
 ```
