@@ -37,4 +37,11 @@ Create `user_a` and `user_b` in the test DB. Truncate after the suite.
 
 ## Commands and evidence
 
-Not run in Stage 0. Stage 1 records real commands after the toolchain exists.
+Recorded 2026-12-18 on the Stage 1 VM.
+
+- `./scripts/start.sh` then `curl /health` → 200 with `request_id`; `curl /ready` → 200
+- stop PostgreSQL → `/ready` 503; `/health` 200
+- `cd apps/api && pytest -q` → 21 passed
+- migration test upgrades and downgrades `atlas_migrate`
+- `./scripts/ci.sh` → `ci.sh: green`
+- browser: login, register, validation, workspace, logout, desktop and 390px

@@ -34,12 +34,12 @@ User notes, uploaded originals, extracted text, session cookies, password hashes
 ## Baseline checklist
 
 - [x] Threat model with assets and trust boundaries (this file, Stage 0)
-- [ ] Secrets only server-side; `.env.example` without values; secret scanning in CI
-- [ ] Sessions/cookies hardened; CSRF protection; strict CORS; security headers
+- [x] Secrets only server-side; `.env.example` without values; secret scanning in CI (`scripts/secret-scan.sh`, 2026-12-18)
+- [x] Sessions/cookies hardened; CSRF protection; strict CORS; security headers (Stage 1 tests and response headers)
 - [ ] Markdown/HTML rendering sanitized
 - [ ] AI keys encrypted at rest; never logged
 - [ ] Data sent to AI providers: consent, preview, ledger
 - [ ] Encryption in transit and at rest for user data and backups
-- [ ] Dependency and license scanning
+- [ ] Dependency and license scanning — not run in Stage 1; no paid scanner. Local `npm` audit reported 0 vulnerabilities on 2026-12-18.
 
 Stage 1 must start the unchecked items that belong to foundations (secrets, sessions, headers, CI scans). Upload/AI items land in their stages.
