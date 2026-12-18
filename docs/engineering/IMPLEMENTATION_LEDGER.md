@@ -31,7 +31,7 @@ Dowód: komenda + data + wynik albo ścieżka do raportu/screenshotu.
 | AT-SEC-001 | Threat model Stage 0 | IMPLEMENTED | 2026-12-18 `SECURITY_PRIVACY.md`; plan accepted | Stage 0 document. |
 | AT-PLAN-STAGE0 | Stage 0 documents | VERIFIED | 2026-12-18 plan ACCEPTED | |
 
-Independent review 4 passed on `8007ed6`. A fresh review of the current HEAD is required after this ledger update. Stage 1 stays open while remote CI is UNVERIFIED.
+Independent review 5 passed on `0ae0e2d`: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage1-independent-review-5.md`. No critical or high finding open. Stage 1 stays open while remote CI is UNVERIFIED.
 
 ## Self-critique Stage 1
 

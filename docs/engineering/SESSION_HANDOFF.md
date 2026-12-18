@@ -5,7 +5,8 @@
 - **Wymagania:** Stage 1 rows are in `REQUIREMENTS_TRACEABILITY.md`. AT-BOOT-004 is UNVERIFIED because remote CI did not run.
 - **Pliki:** `apps/api`, `apps/web`, `scripts/`, `.github/workflows/ci.yml`, `.depot/workflows/ci.yml`, engineering docs
 - **Komendy i wyniki:**
-  - `origin pr checks 1` → `No checks reported.`, exit 1, head was `45983f7` before this handoff commit
+  - `origin pr checks 1` on `0ae0e2d` → `No checks reported.`, exit 1
+  - independent review 5 on `0ae0e2d`: PASS, no critical or high finding. Report: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage1-independent-review-5.md`
   - `cursor-origin checks_read` on PR #1 → rollup `empty`, `runs: []`
   - Repo is Origin-hosted, not a GitHub mirror. `main` has no workflow. The PR branch has `.github/workflows/ci.yml` and `.depot/workflows/ci.yml`.
   - Depot CLI 2.103.54 installed under `/tmp/depot-cli`. `depot pull` → `missing API token, please run depot login`. Login was not run.

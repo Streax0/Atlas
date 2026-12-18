@@ -39,7 +39,7 @@ Create `user_a` and `user_b` in the test DB. Truncate after the suite.
 
 Recorded 2026-12-18 on the Stage 1 VM.
 
-Recorded again 2026-12-18 on code HEAD `8007ed6`.
+Recorded again 2026-12-18. Application code is unchanged since `8007ed6`. Review 5 re-ran local CI and the live checks on `0ae0e2d`.
 
 - clean clone of `6aff24b` → `./scripts/start.sh` → UI 200, `/health` 200 with `request_id`, `/ready` 200
 - `./scripts/start.sh` then `curl /health` → 200 with `request_id`; `curl /ready` → 200
