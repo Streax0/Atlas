@@ -13,7 +13,7 @@
   - browser: login, register, validation, workspace, logout; desktop 1280 and narrow 390; Polish `lang=pl`
   - axe-core 4.14.1 on those views: 0 violations
   - independent review 4 on `8007ed6`: PASS, no critical or high finding
-- **Błędy:** typescript-eslint does not support the TS 7 API; `tsc` 7.1.2 runs beside `@typescript/typescript6` 6.0.2. Screen reader was not available. Remote Origin CI has no confirmed runner.
+- **Błędy:** typescript-eslint does not support the TS 7 API; `tsc` 7.1.2 runs beside `@typescript/typescript6` 6.0.2. Screen reader was not available. Origin checks on PR #1 were empty, so remote CI is UNVERIFIED and `stage-1-done` is not tagged.
 - **Commit / hash:** evidence commit `6aff24b`; this handoff commit follows it
 - **Samokrytyka:** `/ready` unit test uses an unreachable URL; the live stop/start drill is the DB-outage evidence. CSRF challenges are not swept. Default workspace name is a server literal. TestClient does not exercise Uvicorn proxy headers; the live `--no-proxy-headers` check does. Screen-reader pass and license scan were not done.
 
