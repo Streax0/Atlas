@@ -108,21 +108,33 @@ def save_settings(
     return row
 
 
-def _plain_text_document(document: dict[str, object]) -> bool:
-    content = document.get("content")
-    if not isinstance(content, list):
+def document_keeping_blocks(current: dict[str, object], text: str) -> dict[str, object]:
+    proposed = document_from_text(text)
+    content = current.get("content")
+    kept: list[object] = []
+    if isinstance(content, list):
+        for node in content:
+            if isinstance(node, dict) and not _plain_paragraph(node):
+                kept.append(node)
+    if not kept:
+        return proposed
+    proposed_content = proposed.get("content")
+    merged_content = list(proposed_content) if isinstance(proposed_content, list) else []
+    merged_content.extend(kept)
+    return validate_document({"type": "doc", "content": merged_content})
+
+
+def _plain_paragraph(node: dict[str, object]) -> bool:
+    if node.get("type") != "paragraph":
         return False
-    for node in content:
-        if not isinstance(node, dict) or node.get("type") != "paragraph":
+    children = node.get("content")
+    if children is None:
+        return True
+    if not isinstance(children, list):
+        return False
+    for child in children:
+        if not isinstance(child, dict) or child.get("type") not in {"text", "hardBreak"}:
             return False
-        children = node.get("content")
-        if children is None:
-            continue
-        if not isinstance(children, list):
-            return False
-        for child in children:
-            if not isinstance(child, dict) or child.get("type") not in {"text", "hardBreak"}:
-                return False
     return True
 
 
@@ -173,6 +185,13 @@ def _month_has_unpriced(db: Session, user_id: uuid.UUID) -> bool:
     return row is not None
 
 
+def _has_running_request(db: Session, user_id: uuid.UUID) -> bool:
+    row = db.scalar(
+        select(AIRequest.id).where(AIRequest.user_id == user_id, AIRequest.status == "running")
+    )
+    return row is not None
+
+
 def _recent_requests(db: Session, user_id: uuid.UUID) -> int:
     since = datetime.now(UTC) - timedelta(minutes=1)
     total = db.scalar(
@@ -205,7 +224,9 @@ def start_proposal(db: Session, user: User, page_id: uuid.UUID, instruction: str
     if _recent_requests(db, user.id) >= settings.ai_max_requests_per_minute:
         raise _error(429, "rate_limited", "Limit żądań AI został osiągnięty.")
     if config.monthly_cap_micros is not None and (
-        _month_has_unpriced(db, user.id) or _month_spend(db, user.id) >= config.monthly_cap_micros
+        _month_has_unpriced(db, user.id)
+        or _month_spend(db, user.id) >= config.monthly_cap_micros
+        or _has_running_request(db, user.id)
     ):
         raise _error(429, "spend_limited", "Limit wydatków AI został osiągnięty.")
     request = AIRequest(
@@ -364,7 +385,7 @@ def _run_proposal(
             logger.info("ai_request_failed", extra={"request_id": str(request_id), "code": code})
             return
         title, proposed_text = _parse_proposal(result.text)
-        content = document_from_text(proposed_text)
+        content = document_keeping_blocks(base_content, proposed_text)
         proposal = AIProposal(
             user_id=user_id,
             page_id=page_id,
@@ -443,12 +464,6 @@ def accept_proposal(db: Session, user: User, proposal_id: uuid.UUID) -> dict[str
     )
     if page is None or page.deleted_at is not None:
         raise _error(404, "not_found", "Nie znaleziono strony.")
-    if not _plain_text_document(page.content):
-        raise _error(
-            409,
-            "structured_page",
-            "Ta strona ma bloki inne niż zwykły tekst. Propozycja nie została zapisana.",
-        )
     if page.version != proposal.base_version:
         raise HTTPException(
             status_code=409,
@@ -459,7 +474,12 @@ def accept_proposal(db: Session, user: User, proposal_id: uuid.UUID) -> dict[str
             },
         )
     page.version = page.version + 1
-    _apply_document(db, page, proposal.proposed_title, proposal.proposed_content)
+    _apply_document(
+        db,
+        page,
+        proposal.proposed_title,
+        document_keeping_blocks(page.content, proposal.proposed_text),
+    )
     _store_version(db, page)
     proposal.status = "accepted"
     proposal.accepted_version = page.version

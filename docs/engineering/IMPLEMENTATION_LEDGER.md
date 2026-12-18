@@ -70,17 +70,17 @@ Review 2 notes were still open on `29fdca6`. The redesign changed formula insert
 
 | AT-AI-001 | Provider interface | IMPLEMENTED | 2026-12-18 `tests/test_openai_adapter.py` reads usage from a local HTTP response; `OpenAIProvider` implements `complete` and `capabilities` | Live OpenAI remains UNVERIFIED. Independent review of `588c005` is FAIL. |
 | AT-AI-002 | Consent default off | IMPLEMENTED | 2026-12-18 `test_consent_defaults_off_and_blocks_provider` → 403 and 0 provider calls; browser showed recipient OpenAI and the page text, and the blocked proposal returned the consent message | |
-| AT-AI-003 | AIProposal | IMPLEMENTED | 2026-12-18 `test_proposal_diff_accept_and_undo`: pending diff, accept version 3, undo restored `Stary tekst`. `test_accept_refuses_a_page_with_a_formula` → 409 `structured_page` and the formula stayed | Browser accept was not run, to avoid sending page text to OpenAI. |
+| AT-AI-003 | AIProposal | IMPLEMENTED | 2026-12-18 `test_proposal_diff_accept_and_undo`: pending diff, accept version 3, undo restored `Stary tekst`. `test_accept_keeps_formula_and_code_blocks` keeps formula, code, and link after accept | Browser accept was not run, to avoid sending page text to OpenAI. |
 | AT-AI-005 | Timeout retry cancel | IMPLEMENTED | 2026-12-18 retry bound test made 3 calls and no ledger row; timeout wrote no proposal; scripted cancel left page text unchanged; local HTTP cancel closed the in-flight call | Live OpenAI cancel is UNVERIFIED. |
 | AT-AI-006 | Usage ledger | IMPLEMENTED | 2026-12-18 completed call stored input 11, output 7, and `cost_micros` 5. Snapshot `gpt-4o-mini-2024-07-18` stored cost 5 | Cost is an estimate from price table `2026-12-18`. |
 | AT-AI-007 | Keys server-side | IMPLEMENTED | 2026-12-18 settings JSON had last4 `9f3a` and not the raw key; browser cleared the key field after save | |
 | AT-AI-008 | Live OpenAI | UNVERIFIED | 2026-12-18 no live call. The approved plan says not to ask for or use an API key and not to send data to external AI. | |
-| AT-AI-010 | Rate and spend limits | IMPLEMENTED | 2026-12-18 11th request in a minute → 429 `rate_limited` and ledger stayed at 10; cap `1` blocked the next call after snapshot cost 5; an unpriced ledger row blocked a later call when the cap was set; blank cap stayed null | Independent review of `588c005` found H1: snapshot cost was null and the cap ignored it. The fix is in `fda830a` and still needs a fresh independent review. |
+| AT-AI-010 | Rate and spend limits | IMPLEMENTED | 2026-12-18 11th request in a minute → 429 `rate_limited` and ledger stayed at 10; cap `1` blocked the next call after snapshot cost 5; an unpriced ledger row blocked a later call when the cap was set; blank cap stayed null. `test_overlapping_starts_do_not_exceed_a_set_cap` returns 202 and 429 and writes one ledger row | A set cap blocks a second start while one request is still running. |
 
 ## Self-critique Stage 3
 
-What could fail: cost is estimated. An unknown model stores a null cost and, when a monthly cap is set, blocks the next call. A proposal undo restores the stored base document. Accept refuses a page that is not plain paragraphs. Cancel state lives in the API process.
-Checked: consent gate, key redaction, ledger fields, snapshot price, unpriced cap block, retry bound, timeout, scripted cancel, local HTTP cancel, rate limit, spend cap, accept, undo, formula accept refusal, owner denial including cancel/accept/reject/undo, local CI, settings UI, consent-off proposal UI.
+What could fail: cost is estimated. An unknown model stores a null cost and, when a monthly cap is set, blocks the next call. A proposal undo restores the stored base document. Accept rebuilds plain paragraphs and keeps formula, code, and link blocks. A set cap blocks another start while a request is still running. Cancel state lives in the API process.
+Checked: consent gate, key redaction, ledger fields, snapshot price, unpriced cap block, retry bound, timeout, scripted cancel, local HTTP cancel, rate limit, spend cap, overlapping cap starts, accept, undo, formula code and link kept on accept, owner denial including cancel/accept/reject/undo, local CI, settings UI, consent-off proposal UI.
 Not checked: live OpenAI, fresh independent review of the fixes, GitHub Actions on the fix commit, browser timeout message.
 
 ## Self-critique Stage 2

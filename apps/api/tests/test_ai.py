@@ -306,11 +306,61 @@ def test_retry_stops_at_the_configured_bound(client: TestClient) -> None:
     assert client.get("/api/v1/ai/usage").json()["entries"] == []
 
 
-def test_accept_refuses_a_page_with_a_formula(client: TestClient) -> None:
+def test_overlapping_starts_do_not_exceed_a_set_cap(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    provider.block = True
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-overlap@example.com")
+    _enable(client)
+    capped = client.put(
+        "/api/v1/ai/settings",
+        json={"monthly_cap_micros": 1},
+        headers=csrf_headers(client),
+    )
+    assert capped.status_code == 200
+    page_id = _page(client, "Równolegle", "Tekst")
+    results: list[int] = []
+    request_ids: list[str] = []
+
+    def start() -> None:
+        response = client.post(
+            "/api/v1/ai/proposals",
+            json={"page_id": page_id, "instruction": "Popraw"},
+            headers=csrf_headers(client),
+        )
+        results.append(response.status_code)
+        if response.status_code == 202:
+            request_ids.append(response.json()["id"])
+
+    first = threading.Thread(target=start)
+    second = threading.Thread(target=start)
+    first.start()
+    assert provider.entered.wait(2)
+    second.start()
+    second.join(3)
+    provider.hold.set()
+    first.join(3)
+    assert sorted(results) == [202, 429]
+    assert len(request_ids) == 1
+    finished = _wait(client, request_ids[0])
+    assert finished["status"] == "completed"
+    assert len(client.get("/api/v1/ai/usage").json()["entries"]) == 1
+    again = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    assert again.status_code == 429
+    assert again.json()["code"] == "spend_limited"
+
+
+def test_accept_keeps_formula_and_code_blocks(client: TestClient) -> None:
     provider = ScriptedProvider()
     set_provider_factory(lambda: provider)
     _register(client, "ai-formula@example.com")
     _enable(client)
+    target = client.post("/api/v1/pages", json={"title": "Cel"}, headers=csrf_headers(client))
+    target_id = target.json()["id"]
     created = client.post("/api/v1/pages", json={"title": "Wzór"}, headers=csrf_headers(client))
     page_id = created.json()["id"]
     saved = client.put(
@@ -327,6 +377,20 @@ def test_accept_refuses_a_page_with_a_formula(client: TestClient) -> None:
                         "content": [{"type": "text", "text": "Pole"}],
                     },
                     {"type": "blockMath", "attrs": {"latex": "E=mc^2"}},
+                    {
+                        "type": "codeBlock",
+                        "attrs": {"language": "python"},
+                        "content": [{"type": "text", "text": "print(1)"}],
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "pageLink",
+                                "attrs": {"pageId": target_id, "label": "Cel"},
+                            }
+                        ],
+                    },
                 ],
             },
         },
@@ -340,15 +404,20 @@ def test_accept_refuses_a_page_with_a_formula(client: TestClient) -> None:
     )
     proposal = _wait(client, started.json()["id"])["proposal"]
     assert isinstance(proposal, dict)
-    refused = client.post(
+    accepted = client.post(
         f"/api/v1/ai/proposals/{proposal['id']}/accept",
         headers=csrf_headers(client),
     )
-    assert refused.status_code == 409
-    assert refused.json()["code"] == "structured_page"
-    page = client.get(f"/api/v1/pages/{page_id}").json()
-    assert page["version"] == 2
-    assert page["content"]["content"][1]["type"] == "blockMath"
+    assert accepted.status_code == 200, accepted.text
+    page = accepted.json()["page"]
+    assert page["plain_text"].startswith("Nowy tekst strony.")
+    types = [node["type"] for node in page["content"]["content"]]
+    assert "blockMath" in types
+    assert "codeBlock" in types
+    kept = json.dumps(page["content"])
+    assert "E=mc^2" in kept
+    assert "print(1)" in kept
+    assert target_id in kept
 
 
 def test_retry_then_success_records_one_ledger_row(client: TestClient) -> None:

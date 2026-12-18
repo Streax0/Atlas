@@ -734,7 +734,15 @@ export function PageEditor({
             setSlashIndex(0);
           }}
         >
-          +
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 3v10M3 8h10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -744,7 +752,16 @@ export function PageEditor({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => moveBlock(-1)}
         >
-          ↑
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -754,7 +771,16 @@ export function PageEditor({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => moveBlock(1)}
         >
-          ↓
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 3.5v9M4.5 9 8 12.5 11.5 9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <button
           type="button"
@@ -764,7 +790,15 @@ export function PageEditor({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => deleteBlock()}
         >
-          ×
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4 4l8 8M12 4l-8 8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
       </div>
       {menu === "slash" || menu === "plus" ? (

@@ -150,9 +150,12 @@ export function AiProposalPanel({
       <p>
         {t("ai.previewTitle")}: {page.title}
       </p>
+      <p>{t("ai.previewText")}</p>
+      <p>{t("ai.previewSource")}</p>
       <pre className="ai-preview">
         {page.plain_text || t("editor.emptyPage")}
       </pre>
+      <p>{t("ai.keptBlocks")}</p>
       <p>
         {t("ai.previewInstruction")}: {instruction || t("ai.needInstruction")}
       </p>

@@ -153,6 +153,10 @@ export const pl = {
   "ai.willSend": "Po zgodzie zostaną wysłane tytuł, tekst strony i polecenie.",
   "ai.willNotSend": "Nic nie zostanie wysłane, dopóki zgoda jest wyłączona.",
   "ai.previewTitle": "Tytuł do wysłania",
+  "ai.previewText": "Tekst do wysłania",
+  "ai.previewSource":
+    "To jest tekst, który zostałby wysłany. Nie jest to widok strony.",
+  "ai.keptBlocks": "Formuły, kod i odnośniki zostają na stronie po akceptacji.",
   "ai.previewInstruction": "Polecenie do wysłania",
   "ai.diff": "Różnica",
   "ai.current": "Obecny tekst",
