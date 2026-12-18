@@ -26,18 +26,18 @@ Epic map: each pack ID is the parent. Atomic children keep the same domain.
 | AT-UX-002 | AT-UX-002 | WCAG 2.2 AA | each shipped view: keyboard, focus, labels, contrast; automated + manual notes | T-UX-002 | każdy, 11 | M | VERIFIED |
 | AT-SEC-001 | AT-SEC-001 | Threat model | Stage 0 threat model exists in `SECURITY_PRIVACY.md` | T-SEC-001 | 0 | M | IMPLEMENTED (doc only; plan accepted 2026-12-18) |
 | AT-SEC-002 | AT-SEC-001 | Security tests per slice | IDOR and relevant OWASP cases exist for each new resource | T-SEC-002 | każdy, 11 | M | VERIFIED |
-| AT-WS-001 | AT-WS-001 | Folder CRUD | create/rename/move/delete folder; persists after restart; other user denied | T-WS-001 | 2 | M | IMPLEMENTED |
-| AT-WS-006 | AT-WS-001 | Page CRUD | create/rename/move page under folder; persists; other user denied | T-WS-006 | 2 | M | IMPLEMENTED |
-| AT-WS-007 | AT-WS-001 | Block edit | add/edit/reorder/delete blocks including paragraph, code, math | T-WS-007 | 2 | M | IMPLEMENTED |
-| AT-WS-002 | AT-WS-002 | Autosave queue | disconnect during save does not lose the last acknowledged text; UI shows saving/saved/offline | T-WS-002 | 2 | M | IMPLEMENTED |
-| AT-WS-008 | AT-WS-002 | Edit conflict | two tabs saving the same page produce an explicit conflict, not a silent overwrite | T-WS-008 | 2 | M | IMPLEMENTED |
-| AT-WS-003 | AT-WS-003 | Versions | each accepted save can create a version; restore creates a new version | T-WS-003 | 2 | M | IMPLEMENTED |
-| AT-WS-009 | AT-WS-003 | Trash restore | delete moves a page to trash; restore returns the same page id | T-WS-009 | 2 | M | IMPLEMENTED |
-| AT-WS-012 | AT-WS-003 | Undo | undo restores the previous page version without silent overwrite | T-WS-012 | 2 | M | IMPLEMENTED |
-| AT-WS-004 | AT-WS-004 | Backlinks | linking page B from A shows a backlink on B; deleting the link removes it; other user cannot read the link | T-WS-004 | 2 | M | IMPLEMENTED |
-| AT-WS-011 | AT-WS-004 | Shared page without copy | the same page id can be referenced from two places; there is still one stored page | T-WS-011 | 2 | M | IMPLEMENTED |
-| AT-WS-005 | AT-WS-005 | FTS | search returns only owner hits; empty query and no-hit states exist | T-WS-005 | 2 | M | IMPLEMENTED |
-| AT-WS-010 | AT-WS-001 | Formula and code render | valid KaTeX renders; invalid formula shows error; code block preserved | T-WS-010 | 2 | M | IMPLEMENTED |
+| AT-WS-001 | AT-WS-001 | Folder CRUD | create/rename/move/delete folder; persists after restart; other user denied | T-WS-001 | 2 | M | VERIFIED |
+| AT-WS-006 | AT-WS-001 | Page CRUD | create/rename/move page under folder; persists; other user denied | T-WS-006 | 2 | M | VERIFIED |
+| AT-WS-007 | AT-WS-001 | Block edit | add/edit/reorder/delete blocks including paragraph, code, math | T-WS-007 | 2 | M | VERIFIED |
+| AT-WS-002 | AT-WS-002 | Autosave queue | disconnect during save does not lose the last acknowledged text; UI shows saving/saved/offline | T-WS-002 | 2 | M | VERIFIED |
+| AT-WS-008 | AT-WS-002 | Edit conflict | two tabs saving the same page produce an explicit conflict, not a silent overwrite | T-WS-008 | 2 | M | VERIFIED |
+| AT-WS-003 | AT-WS-003 | Versions | each accepted save can create a version; restore creates a new version | T-WS-003 | 2 | M | VERIFIED |
+| AT-WS-009 | AT-WS-003 | Trash restore | delete moves a page to trash; restore returns the same page id | T-WS-009 | 2 | M | VERIFIED |
+| AT-WS-012 | AT-WS-003 | Undo | undo restores the previous page version without silent overwrite | T-WS-012 | 2 | M | VERIFIED |
+| AT-WS-004 | AT-WS-004 | Backlinks | linking page B from A shows a backlink on B; deleting the link removes it; other user cannot read the link | T-WS-004 | 2 | M | VERIFIED |
+| AT-WS-011 | AT-WS-004 | Shared page without copy | the same page id can be referenced from two places; there is still one stored page | T-WS-011 | 2 | M | VERIFIED |
+| AT-WS-005 | AT-WS-005 | FTS | search returns only owner hits; empty query and no-hit states exist | T-WS-005 | 2 | M | VERIFIED |
+| AT-WS-010 | AT-WS-001 | Formula and code render | valid KaTeX renders; invalid formula shows error; code block preserved | T-WS-010 | 2 | M | VERIFIED |
 | AT-AI-001 | AT-AI-001 | Provider interface | one interface for capabilities, errors, usage; OpenAI adapter implements it | T-AI-001 | 3 | M | NOT STARTED |
 | AT-AI-005 | AT-AI-001 | Timeouts retries cancel | timeout, bounded retry, cancel are tested with a fake provider | T-AI-005 | 3 | M | NOT STARTED |
 | AT-AI-006 | AT-AI-001 | Usage ledger | ledger row matches provider usage fields for a completed call | T-AI-006 | 3 | M | NOT STARTED |

@@ -46,23 +46,25 @@ Stage 1 decision 2026-12-18: no external CI account. Local `./scripts/ci.sh` and
 
 | ID | Feature | Status | Dowód | Notatki |
 |---|---|---|---|---|
-| AT-WS-001 | Folder CRUD | IMPLEMENTED | 2026-12-18 `test_folder_page_block_crud_and_other_user_denied`; browser created folder `Algebra` | Other user PATCH folder → 404 |
-| AT-WS-006 | Page CRUD | IMPLEMENTED | same test; restart kept page `fb991348-4a9f-453e-91f9-4abd65387e50` text `zostaje po restarcie` | |
-| AT-WS-007 | Block edit | IMPLEMENTED | save stored paragraph, codeBlock, blockMath; reorder changed block order | Browser move and delete controls exist |
-| AT-WS-002 | Autosave | IMPLEMENTED | `test_autosave_retry_keeps_acknowledged_text`; browser offline kept draft `po zerwaniu`, then reload still showed it | |
-| AT-WS-008 | Edit conflict | IMPLEMENTED | `test_two_writers_get_explicit_conflict`; browser second tab showed `Konflikt zapisu` and server text stayed `karta A` | |
-| AT-WS-003 | Versions | IMPLEMENTED | `test_version_restore_trash_and_undo` restore created a new version | |
-| AT-WS-009 | Trash | IMPLEMENTED | same test restore returned the same page id; browser restore returned `Wzory` | |
-| AT-WS-012 | Undo | IMPLEMENTED | undo restored `drugi zapis` as version 5 | |
-| AT-WS-004 | Backlinks | IMPLEMENTED | `test_backlinks_and_shared_placement`; other user GET page → 404 | |
-| AT-WS-011 | Shared page | IMPLEMENTED | placement in folder B; `pages` count for title `Cel` stayed 1 | |
-| AT-WS-005 | FTS | IMPLEMENTED | `test_search_owner_filter_empty_and_miss`; config `simple` + `unaccent` | 10000 blocks, search p95 4.9 ms |
-| AT-WS-010 | Formula and code | IMPLEMENTED | browser `.katex` count 1 for `E=mc^2`; invalid formula class `katex-error`; code `print(1)` | `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/formula-desktop.png` |
-| Autosave timing | Budget | IMPLEMENTED | 20 saves of a 100-block page: p95 22.52 ms, budget 300 ms | |
+| AT-WS-001 | Folder CRUD | VERIFIED | 2026-12-18 `test_folder_page_block_crud_and_other_user_denied`; browser created folder `Algebra` | Other user PATCH folder → 404 |
+| AT-WS-006 | Page CRUD | VERIFIED | same test; restart kept page `fb991348-4a9f-453e-91f9-4abd65387e50` text `zostaje po restarcie` | |
+| AT-WS-007 | Block edit | VERIFIED | save stored paragraph, codeBlock, blockMath; reorder changed block order | Browser move and delete controls exist |
+| AT-WS-002 | Autosave | VERIFIED | `test_autosave_retry_keeps_acknowledged_text`; browser offline kept draft `po zerwaniu`, then reload still showed it | |
+| AT-WS-008 | Edit conflict | VERIFIED | `test_two_writers_get_explicit_conflict`; browser second tab showed `Konflikt zapisu` and server text stayed `karta A` | |
+| AT-WS-003 | Versions | VERIFIED | `test_version_restore_trash_and_undo` restore created a new version | |
+| AT-WS-009 | Trash | VERIFIED | same test restore returned the same page id; browser restore returned `Wzory` | |
+| AT-WS-012 | Undo | VERIFIED | undo restored `drugi zapis` as version 5 | |
+| AT-WS-004 | Backlinks | VERIFIED | `test_backlinks_and_shared_placement`; other user GET page → 404 | |
+| AT-WS-011 | Shared page | VERIFIED | placement in folder B; `pages` count for title `Cel` stayed 1 | |
+| AT-WS-005 | FTS | VERIFIED | `test_search_owner_filter_empty_and_miss`; config `simple` + `unaccent` | 10000 blocks, search p95 4.9 ms |
+| AT-WS-010 | Formula and code | VERIFIED | browser `.katex` count 1 for `E=mc^2`; invalid formula class `katex-error`; code `print(1)` | `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/formula-desktop.png` |
+| Autosave timing | Budget | VERIFIED | 20 saves of a 100-block page: p95 22.52 ms, budget 300 ms | |
 | Screen reader | Orca pass | UNVERIFIED | 2026-12-18 `timeout 8s orca --replace` stayed running until the process was stopped | No Stage 2 speech was observed |
-| Remote CI | Origin checks | UNVERIFIED | Stage 1 PR #1 previously returned `No checks reported.` | No external CI account was created |
+| Remote CI | Origin checks | UNVERIFIED | 2026-12-18 `origin pr checks 2` → `No checks reported.`, exit 1 | No external CI account was created |
 
-Independent review of `071f32d` failed with H1 stale-draft overwrite and H2 idempotency replay. Fixes are in the working tree: reload with an older draft base version shows `Konflikt zapisu` and leaves the newer server text; replaying an old idempotency key after a later save returns 409. Local `./scripts/ci.sh` → `ci.sh: green`, 33 passed. A fresh review of the new HEAD is required before these rows become VERIFIED.
+Independent review 2 passed with notes on `29fdca6`: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage2-independent-review-2.md`. H1 and H2 are closed. No critical or high finding is open. Local `./scripts/ci.sh` → `ci.sh: green`, 33 passed. Remote CI stays UNVERIFIED: `origin pr checks 2` → `No checks reported.`, exit 1. Screen-reader speech stays UNVERIFIED.
+
+Open notes, not blockers: formula insert can replace a selected math block; undo/restore conflict handlers do not set the conflict ref; page-link Enter did not navigate; folder rename uses `window.prompt`; logged-out `/api/v1/auth/me` logs 401.
 
 ## Self-critique Stage 2
 

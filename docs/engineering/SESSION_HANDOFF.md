@@ -1,26 +1,25 @@
 # Session Handoff
 
-- **Data / sesja:** 2026-12-18 Stage 2 implementation, review pending
-- **Etap i slice:** Stage 2 workspace. Stage 1 remains open. Stage 3 not started.
-- **Wymagania:** AT-WS-001 through AT-WS-012 are IMPLEMENTED, pending independent review.
-- **Pliki:** migration `0003_workspace_pages`, `apps/api/atlas_api/routers/notebook.py`, `apps/web/src/views/PageEditor.tsx`, `apps/web/src/views/WorkspaceView.tsx`
+- **Data / sesja:** 2026-12-18 Stage 2 review 2 passed with notes
+- **Etap i slice:** Stage 2 closeout. Stage 1 remains open. Stage 3 not started.
+- **Wymagania:** AT-WS-001 through AT-WS-012 VERIFIED. Screen reader UNVERIFIED. Remote CI UNVERIFIED.
+- **Pliki:** Stage 2 code on `cursor/stage-2-workspace-0a08`. Review report `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage2-independent-review-2.md`
 - **Komendy i wyniki:**
-  - `./scripts/ci.sh` → `ci.sh: green`, 32 passed
-  - Browser: autosave, disconnect draft, two-tab conflict, trash restore, formula, code, search states
-  - Restart: page `fb991348-4a9f-453e-91f9-4abd65387e50` still returned `zostaje po restarcie`
-  - Search at 10000 blocks: p95 4.9 ms. Autosave p95 22.52 ms.
-  - Screen reader: `timeout 8s orca --replace` did not exit; the hung process was stopped. Speech is UNVERIFIED.
-  - Remote CI: not re-checked on a Stage 2 PR yet. Stage 1 PR #1 previously returned `No checks reported.`
-- **Błędy:** Orca launch hung. No external CI account was created.
-- **Commit / hash:** not committed yet at this handoff draft.
-- **Samokrytyka:** folder rename uses the browser prompt. Screen-reader speech was not observed. Remote CI is still UNVERIFIED.
+  - Review 2 on `29fdca6`: PASS WITH NOTES. H1 and H2 closed. No critical or high finding.
+  - `./scripts/ci.sh` → `ci.sh: green`, 33 passed
+  - `origin pr checks 2` → `No checks reported.`, exit 1
+  - Browser reload of a stale draft showed `Konflikt zapisu` and left server text `ZAPIS Z INNEJ KARTY`
+- **Błędy:** Origin reported no checks. Orca speech was not observed.
+- **Commit / hash:** this handoff is the docs commit after review 2.
+- **Samokrytyka:** medium notes from review 2 remain open. Screen reader and remote CI are UNVERIFIED. Stage 1 is not tagged done.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Dokończ Etap 2. Uruchom niezależny review w świeżym kontekście. Zamknij findingi critical/high.
-Nie zaczynaj Etapu 3.
-Nie taguj stage-1-done.
-Stage 1 remote CI zostaje UNVERIFIED.
-Autonomia A1: po Etapie 2 LOOP: STOP.
+Cel: Scal PR 1, potem PR 2, do main. Nie używaj force. Jeśli merge jest zablokowany, zatrzymaj się i podaj dokładny blocker.
+Potem zacznij Etap 3 z zaktualizowanego main. Dokończ Etap 3 i zatrzymaj się.
+Nie taguj stage-1-done. Remote CI zostaje UNVERIFIED.
+Live OpenAI zostaje UNVERIFIED bez klucza. Zgoda domyślnie wyłączona.
+Nie scalaj PR Etapu 3.
+Autonomia A1.
 ```
