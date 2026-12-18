@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ApiError } from "../api";
 import { Banner } from "../components/Banner";
 import { Field } from "../components/Field";
@@ -19,6 +19,12 @@ export function AuthForm({ mode, offline, onSwitch, onSubmit }: AuthFormProps) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    setFieldErrors({});
+    setFormError(null);
+    setPassword("");
+  }, [mode]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

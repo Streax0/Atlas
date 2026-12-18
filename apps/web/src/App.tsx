@@ -37,6 +37,8 @@ export function App() {
   async function handleLogout() {
     await logout();
     setUser(null);
+    setMode("login");
+    setDenied(false);
   }
 
   return (
