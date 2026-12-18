@@ -49,3 +49,16 @@ Redesign screenshots, 2026-12-18, desktop 1280 and narrow 390:
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/redesign-editor-narrow.png`
 - `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/redesign-workspace-narrow.png`
 
+Dark default screenshots, 2026-12-18, desktop 1280 and narrow 390:
+
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-login-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-register-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-workspace-empty-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-editor-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-formula-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-conflict-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-login-narrow.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-register-narrow.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-editor-narrow.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/dark-workspace-narrow.png`
+

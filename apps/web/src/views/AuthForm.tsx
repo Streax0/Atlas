@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { ApiError } from "../api";
 import { Banner } from "../components/Banner";
 import { Field } from "../components/Field";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { t } from "../i18n";
 
 type Mode = "login" | "register";
@@ -65,7 +66,10 @@ export function AuthForm({ mode, offline, onSwitch, onSubmit }: AuthFormProps) {
 
   return (
     <main id="main" className="auth">
-      <p className="brand">{t("app.name")}</p>
+      <div className="auth-bar">
+        <p className="brand">{t("app.name")}</p>
+        <ThemeSwitch />
+      </div>
       <h1>{t(mode === "login" ? "login.title" : "register.title")}</h1>
       <p className="lead">
         {t(mode === "login" ? "login.lead" : "register.lead")}

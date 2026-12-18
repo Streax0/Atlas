@@ -25,6 +25,7 @@ import {
 } from "../api";
 import { Banner } from "../components/Banner";
 import { Field } from "../components/Field";
+import { ThemeSwitch } from "../components/ThemeSwitch";
 import { t } from "../i18n";
 import { PageEditor } from "./PageEditor";
 
@@ -409,6 +410,7 @@ export function WorkspaceView({
           {sidebarOpen ? t("workspace.hidePages") : t("workspace.showPages")}
         </button>
         <p className="brand">{t("app.name")}</p>
+        <ThemeSwitch />
       </header>
       <aside
         id="workspace-sidebar"
@@ -641,6 +643,7 @@ export function WorkspaceView({
         ) : null}
         <div className="sidebar-foot">
           <p className="who">{email}</p>
+          <ThemeSwitch />
           <button
             type="button"
             className="quiet"

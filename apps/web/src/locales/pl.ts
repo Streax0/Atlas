@@ -3,6 +3,8 @@ export const pl = {
   "app.description": "ATLAS — osobisty obszar nauki",
   "app.missingRoot": "Brak elementu strony.",
   "app.skip": "Przejdź do treści",
+  "theme.toLight": "Jasny motyw",
+  "theme.toDark": "Ciemny motyw",
   "nav.login": "Logowanie",
   "nav.register": "Rejestracja",
   "nav.logout": "Wyloguj",
