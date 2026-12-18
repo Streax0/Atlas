@@ -1,24 +1,27 @@
 # Session Handoff
 
-- **Data / sesja:** 2026-12-18 Stage 1 slice 1.1
-- **Etap i slice:** 1.1 done
-- **Wymagania:** AT-BOOT-001, AT-BOOT-002, AT-BOOT-003, AT-BOOT-006 implemented and checked locally
-- **Pliki:** `apps/api`, `apps/web`, `scripts/start.sh`, lockfiles, `.env.example`
+- **Data / sesja:** 2026-12-18 Stage 1 close-out
+- **Etap i slice:** Stage 1 slices 1.1–1.5 done. Stop at the Stage 1 boundary.
+- **Wymagania:** AT-BOOT-001…006, AT-AUTH-001…005, AT-DATA-001, AT-DATA-003, AT-DATA-004, AT-UX-001…004, AT-SEC-002. Evidence is in `IMPLEMENTATION_LEDGER.md`.
+- **Pliki:** `apps/api`, `apps/web`, `scripts/`, CI workflows, engineering docs
 - **Komendy i wyniki:**
-  - `./scripts/start.sh` → UI 200, `/health` 200 with `request_id`, `/ready` 200
-  - stop PostgreSQL → `/ready` 503 `not_ready`; `/health` still 200
-  - start PostgreSQL → `/ready` 200
-  - API pytest boot suite: 5 passed
-- **Błędy:** typescript-eslint does not support TS 7 API; `tsc` 7.1.2 runs beside `@typescript/typescript6` 6.0.2
-- **Commit / hash:** recorded after slice commit
-- **Samokrytyka:** clean-clone start not yet repeated on a fresh checkout. CI file lands in slice 1.2.
+  - `./scripts/ci.sh` → exit 0, `ci.sh: green`, 25 passed, `secret-scan: clean`, `audit-forbidden: clean`
+  - live `./scripts/start.sh`: `/health` 200, `/ready` 200, UI `:5173` 200
+  - `sudo pg_ctlcluster 19 main stop` → `/ready` 503 `not_ready`, `/health` 200; start cluster → `/ready` 200
+  - migration test upgrades and downgrades `atlas_migrate`
+  - browser: login, register, validation, workspace, logout; desktop 1280 and narrow 390; Polish `lang=pl`
+  - axe-core 4.14.1 on those views: 0 violations
+  - independent review 4 on `8007ed6`: PASS, no critical or high finding
+- **Błędy:** typescript-eslint does not support the TS 7 API; `tsc` 7.1.2 runs beside `@typescript/typescript6` 6.0.2. Screen reader was not available. Remote Origin CI has no confirmed runner.
+- **Commit / hash:** recorded after the close-out commit
+- **Samokrytyka:** `/ready` unit test uses an unreachable URL; the live stop/start drill is the DB-outage evidence. CSRF challenges are not swept. Default workspace name is a server literal. TestClient does not exercise Uvicorn proxy headers; the live `--no-proxy-headers` check does. Screen-reader pass and license scan were not done.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Stage 1 slice 1.2. Requirements: AT-BOOT-004, AT-BOOT-005, AT-SEC-002 CI scans.
-Przeczytaj: AGENTS.md, docs/engineering/CURRENT_STATE.md, docs/engineering/APPROVED_PLAN.md, docs/engineering/TEST_PLAN_STAGE1.md, docs/engineering/OPERATIONS.md, .grok/skills/atlas-greenfield-bootstrap/SKILL.md, .grok/rules/30-security-privacy.md.
-Zakres: .env.example names only; CI runs format, lint, typecheck, tests, build, secret scan. No paid CI account. No API keys.
-Kryteria: T-BOOT-004, T-BOOT-005 with command evidence.
-Na końcu: update docs, commit, write NEXT_PROMPT. A1: continue to slice 1.3. Do not start Stage 2.
+Cel: Stop. Stage 1 is closed only if tag stage-1-done exists and every Stage 1 exit criterion has evidence.
+Nie zaczynaj Etapu 2. Nie implementuj folderów, stron, edytora ani wyszukiwania.
+Autonomia A1: granica etapu. LOOP: STOP.
+Jeśli tagu nie ma, dokończ wyłącznie brakujący dowód Etapu 1 i nie osłabiaj testów.
+Czekaj na nową instrukcję użytkownika przed Etapem 2.
 ```

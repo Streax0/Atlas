@@ -12,4 +12,12 @@ Stage 1 views implemented 2026-12-18. Later views stay planned.
 | Upload (Stage 4) | planned | planned | planned | planned | planned | planned | planned | planned | N/A | planned | planned |
 | Ask with citations (Stage 5) | planned | planned | planned | planned | planned | planned | planned | planned | N/A | planned | planned |
 
-Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/`.
+Screenshots, 2026-12-18, desktop 1280 and narrow 390:
+
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/login-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/register-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/register-validation-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/workspace-desktop.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/login-narrow.png`
+- `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/workspace-narrow.png`
+

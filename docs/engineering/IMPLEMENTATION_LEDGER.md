@@ -5,30 +5,35 @@ Dowód: komenda + data + wynik albo ścieżka do raportu/screenshotu.
 
 | ID | Feature | Status | Dowód | Notatki |
 |---|---|---|---|---|
-| AT-BOOT-001 | Repo layout and lockfiles | IMPLEMENTED | 2026-12-18 `apps/web`, `apps/api`, `package-lock.json`, `requirements.txt`, README start steps | |
-| AT-BOOT-002 | One-command start | IMPLEMENTED | 2026-12-18 `./scripts/start.sh`; `curl /health` 200; UI `:5173` 200 | Clean clone repeated at stage exit. |
-| AT-BOOT-003 | Health and ready | IMPLEMENTED | 2026-12-18 stop PostgreSQL 19 → `/ready` 503; `/health` 200; restart → `/ready` 200 | |
-| AT-BOOT-004 | CI script | IMPLEMENTED | 2026-12-18 `./scripts/ci.sh` → `ci.sh: green` | Remote Origin CI depends on a connected runner; local script is the recorded gate. |
-| AT-BOOT-005 | Secrets hygiene | IMPLEMENTED | 2026-12-18 `scripts/secret-scan.sh` clean; `.env.example` names only; `.env` gitignored | |
-| AT-BOOT-006 | Request-id logs | IMPLEMENTED | 2026-12-18 header `x-request-id` and JSON log `request_id` | |
-| AT-DATA-001 | Ownership columns | IMPLEMENTED | 2026-12-18 migration test inspects `sessions.user_id` and `workspaces.user_id` NOT NULL | `login_throttles` is pre-auth, documented in DATA_MODEL. |
-| AT-AUTH-001 | Register | IMPLEMENTED | 2026-12-18 pytest register success, duplicate email, Argon2 hash | |
-| AT-AUTH-002 | Login | IMPLEMENTED | 2026-12-18 pytest cookie set; unknown email and bad password share the same message | |
-| AT-AUTH-003 | Logout | IMPLEMENTED | 2026-12-18 old cookie after logout → `/me` 401 | |
-| AT-AUTH-004 | Cookie flags | IMPLEMENTED | 2026-12-18 HttpOnly + SameSite=lax; Secure when `ATLAS_COOKIE_SECURE=true`; login issues a new session cookie | |
-| AT-AUTH-005 | Login throttle | IMPLEMENTED | 2026-12-18 5 failures then correct password → 429; success resets; spoofed `X-Forwarded-For` does not bypass | |
-| AT-UX-002 contrast | Contrast | IMPLEMENTED | 2026-12-18 text pairs 7.44–15.26; focus ring `#0b57d0` on `#f3efe6` = 5.57 | |
-| AT-BOOT-002 timing | Health timing | IMPLEMENTED | 2026-12-18 20 local `/health` samples: p50 1.33 ms, p95 4.23 ms, max 22.98 ms | |
-| AT-DATA-003 | Cross-user deny | IMPLEMENTED | 2026-12-18 user B GET user A workspace → 404, body has no A name | |
-| AT-DATA-004 | Ignore client owner | IMPLEMENTED | 2026-12-18 PATCH with another `user_id` does not move ownership | |
-| AT-UX-001 | Shell | IMPLEMENTED | 2026-12-18 browser workspace is not a metric dashboard | screenshots in media/stage1 |
-| AT-UX-002 | Keyboard and labels | IMPLEMENTED | 2026-12-18 browser: labels, tab order, visible focus, desktop and 390px | axe automated scan not run |
-| AT-UX-003 | Polish catalog | IMPLEMENTED | 2026-12-18 visible strings from `apps/web/src/locales/pl.ts` | |
-| AT-UX-004 | State matrix | IMPLEMENTED | 2026-12-18 `UX_STATE_MATRIX.md` Stage 1 rows filled | |
-| AT-SEC-002 | CSRF and IDOR | IMPLEMENTED | 2026-12-18 mutation without CSRF → 403; isolation tests | |
-| AT-SEC-001 | Threat model Stage 0 | IMPLEMENTED | 2026-12-18 `SECURITY_PRIVACY.md` | |
-| AT-PLAN-STAGE0 | Stage 0 documents | IMPLEMENTED | 2026-12-18 plan ACCEPTED | |
+| AT-BOOT-001 | Repo layout and lockfiles | VERIFIED | 2026-12-18 tree has `apps/web`, `apps/api`, `apps/web/package-lock.json`, `apps/api/requirements.txt`, README start steps | `.grok/` and `docs/` are tracked. |
+| AT-BOOT-002 | One-command start | IMPLEMENTED | 2026-12-18 live `./scripts/start.sh`; `/health` 200; UI `:5173` 200 | Clean-clone start of the close-out commit is still required before VERIFIED. |
+| AT-BOOT-003 | Health and ready | VERIFIED | 2026-12-18 `sudo pg_ctlcluster 19 main stop` → `/ready` 503 `not_ready`; `/health` 200; cluster start → `/ready` 200 | Unit test uses an unreachable `DATABASE_URL`, not a stopped cluster. |
+| AT-BOOT-004 | CI script | VERIFIED | 2026-12-18 `./scripts/ci.sh` → exit 0, `ci.sh: green`, 25 passed; `.github/workflows/ci.yml` runs `bash scripts/ci.sh` | Remote Origin check result is recorded after push. Local script is the observed gate. |
+| AT-BOOT-005 | Secrets hygiene | VERIFIED | 2026-12-18 `scripts/secret-scan.sh` → `secret-scan: clean`; `.env.example` names only; `.env` gitignored and absent | |
+| AT-BOOT-006 | Request-id logs | VERIFIED | 2026-12-18 live `/health` body and `x-request-id`; pytest `test_request_log_contains_request_id` | |
+| AT-DATA-001 | Ownership columns | VERIFIED | 2026-12-18 `test_migration_upgrade_and_rollback_on_empty_database` inspects `sessions.user_id` and `workspaces.user_id` NOT NULL; downgrade then upgrade | `login_throttles` and `csrf_challenges` are pre-auth, documented in DATA_MODEL. |
+| AT-AUTH-001 | Register | VERIFIED | 2026-12-18 pytest register 201, duplicate email, Argon2 `$argon2`; live register 201 in review 4 | |
+| AT-AUTH-002 | Login | VERIFIED | 2026-12-18 pytest sets session cookie; unknown email and bad password share one message; live UI shows `Nieprawidłowy e-mail lub hasło.` | |
+| AT-AUTH-003 | Logout | VERIFIED | 2026-12-18 pytest and review 4: logout then old cookie `/me` → 401 | |
+| AT-AUTH-004 | Cookie flags | VERIFIED | 2026-12-18 live `HttpOnly; SameSite=lax`; production forces `Secure`; login replay of the previous cookie → 401 | Local HTTP cookie is not `Secure`. |
+| AT-AUTH-005 | Login throttle | VERIFIED | 2026-12-18 review 4: 5 failures with rotating `X-Forwarded-For`, then correct password → 429; throttle row `ip=127.0.0.1` | Start command uses `uvicorn --no-proxy-headers`. |
+| AT-UX-002 contrast | Contrast | VERIFIED | 2026-12-18 text pairs 7.44–15.26; focus ring `#0b57d0` on `#f3efe6` = 5.57 | |
+| AT-BOOT-002 timing | Health timing | VERIFIED | 2026-12-18 20 local `/health` samples: p50 1.33 ms, p95 4.23 ms, max 22.98 ms | |
+| AT-DATA-003 | Cross-user deny | VERIFIED | 2026-12-18 review 4: user B GET and PATCH user A workspace → 404; body has neither A id nor A name | |
+| AT-DATA-004 | Ignore client owner | VERIFIED | 2026-12-18 `test_body_user_id_does_not_change_owner` | |
+| AT-UX-001 | Shell | VERIFIED | 2026-12-18 browser workspace shows empty state and rename, not a metric dashboard | `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage1/workspace-desktop.png` |
+| AT-UX-002 | Keyboard and labels | VERIFIED | 2026-12-18 keyboard tab order and visible focus; labels on login/register/shell; axe-core 4.14.1 → 0 violations on desktop and 390px | Screen reader was not available. Stage 11 still requires a full WCAG pass. |
+| AT-UX-003 | Polish catalog | VERIFIED | 2026-12-18 live views `lang=pl`; visible strings from `apps/web/src/locales/pl.ts` | Default workspace name `Obszar roboczy` is stored by the API. |
+| AT-UX-004 | State matrix | VERIFIED | 2026-12-18 `UX_STATE_MATRIX.md` Stage 1 rows filled; screenshots desktop and narrow | |
+| AT-SEC-002 | CSRF and IDOR | VERIFIED | 2026-12-18 mutation without CSRF → 403; caller-chosen CSRF → 403; isolation tests | Later stages must add cases for each new resource. |
+| AT-SEC-001 | Threat model Stage 0 | IMPLEMENTED | 2026-12-18 `SECURITY_PRIVACY.md`; plan accepted | Stage 0 document. |
+| AT-PLAN-STAGE0 | Stage 0 documents | VERIFIED | 2026-12-18 plan ACCEPTED | |
+
+Independent review: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage1-independent-review-4.md` PASS on `8007ed6`. No critical or high finding open. Medium leftover was stale handoff docs, updated in this close-out.
 
 ## Self-critique Stage 1
 
-What could fail in production: cookie `Secure` is off on local HTTP; HTTPS is required before a non-local deploy. Login throttle is per process database row, not a distributed limiter. Client types are not generated from OpenAPI yet. Remote CI may stay idle if no Origin CI app is connected. Screen-reader pass was not done. Dependency license scan was not run.
+What could fail in production: cookie `Secure` is off on local HTTP; HTTPS is required before a non-local deploy. Login throttle is a database row keyed by email and direct client IP, not a distributed limiter. `GET /api/v1/auth/csrf` stores challenges until expiry, with no sweeper. Client types are not generated from OpenAPI. The `/ready` unit test does not stop PostgreSQL; the live cluster stop/start did. The forwarded-header throttle test uses TestClient; the live Uvicorn check is the bypass evidence. Screen-reader pass was not done. Dependency license scan was not run; `SECURITY_PRIVACY.md` records that. Remote Origin CI stays UNVERIFIED until a check run appears.
+
+Checked: auth, CSRF, session revocation, throttle with spoofed forwarded IP, two-user isolation, migrations, secret scan, forbidden-marker audit, Polish UI, keyboard and axe on Stage 1 views.
+Not checked: screen reader, license scan, remote CI runner, Stage 2 features.

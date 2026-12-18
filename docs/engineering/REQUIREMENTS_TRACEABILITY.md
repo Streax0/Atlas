@@ -6,26 +6,26 @@ Epic map: each pack ID is the parent. Atomic children keep the same domain.
 
 | ID | Parent | Requirement | Acceptance criteria | Tests | Stage | Prio | Status |
 |---|---|---|---|---|---|---|---|
-| AT-BOOT-001 | AT-BOOT-001 | Repo layout and lockfiles | Given a clean tree, when Stage 1 finishes, apps/web, apps/api, lockfiles and README start steps exist | T-BOOT-001 | 1 | M | IMPLEMENTED |
+| AT-BOOT-001 | AT-BOOT-001 | Repo layout and lockfiles | Given a clean tree, when Stage 1 finishes, apps/web, apps/api, lockfiles and README start steps exist | T-BOOT-001 | 1 | M | VERIFIED |
 | AT-BOOT-002 | AT-BOOT-001 | One-command local start | Given Postgres reachable, one documented command starts API+UI; `/health` returns 200 | T-BOOT-002 | 1 | M | IMPLEMENTED |
-| AT-BOOT-003 | AT-BOOT-001 | Health and ready | `/health` is liveness; `/ready` fails if DB is down | T-BOOT-003 | 1 | M | IMPLEMENTED |
-| AT-BOOT-004 | AT-BOOT-001 | CI | format, lint, typecheck, unit tests, build run in CI | T-BOOT-004 | 1 | M | IMPLEMENTED |
-| AT-BOOT-005 | AT-BOOT-001 | Secret scanning and `.env.example` | `.env.example` has names only; CI secret scan is on; `.env` is gitignored | T-BOOT-005 | 1 | M | IMPLEMENTED |
-| AT-BOOT-006 | AT-BOOT-001 | Request-id logs | each request log line has `request_id`; no secrets or note bodies | T-BOOT-006 | 1 | M | IMPLEMENTED |
-| AT-AUTH-001 | AT-AUTH-001 | Register | valid email+password creates user; duplicate email is a field error; password never stored plain | T-AUTH-001 | 1 | M | IMPLEMENTED |
-| AT-AUTH-002 | AT-AUTH-001 | Login | valid credentials set session cookie; invalid credentials return the same generic error | T-AUTH-002 | 1 | M | IMPLEMENTED |
-| AT-AUTH-003 | AT-AUTH-001 | Logout | logout clears server session; old cookie cannot call a protected route | T-AUTH-003 | 1 | M | IMPLEMENTED |
-| AT-AUTH-004 | AT-AUTH-001 | Session cookie flags | cookie is HttpOnly, SameSite set, Secure outside local HTTP; session id regenerated at login | T-AUTH-004 | 1 | M | IMPLEMENTED |
-| AT-AUTH-005 | AT-AUTH-001 | Login throttle | repeated failures are delayed or blocked; success resets the counter | T-AUTH-005 | 1 | M | IMPLEMENTED |
-| AT-DATA-001 | AT-DATA-001 | Ownership column | every user-owned table has `user_id` NOT NULL FK | T-DATA-001 | 1 | M | IMPLEMENTED |
-| AT-DATA-003 | AT-DATA-001 | Cross-user deny | user B reading/writing user A object gets 404/403; body has no A payload | T-DATA-003 | 1 | M | IMPLEMENTED |
-| AT-DATA-004 | AT-DATA-001 | Ignore client owner id | request body `user_id` of another user does not change ownership | T-DATA-004 | 1 | M | IMPLEMENTED |
-| AT-UX-001 | AT-UX-001 | Design tokens and shell | workspace shell uses shared components; no dashboard-as-home | T-UX-001 | 1 | M | IMPLEMENTED |
-| AT-UX-003 | AT-UX-001 | Polish i18n | sample Stage 1 view strings come from `pl` catalog, not hard-coded in components | T-UX-003 | 1 | M | IMPLEMENTED |
-| AT-UX-004 | AT-UX-001 | UI state matrix for Stage 1 views | login, register, shell rows filled in `UX_STATE_MATRIX.md` | T-UX-004 | 1 | M | IMPLEMENTED |
-| AT-UX-002 | AT-UX-002 | WCAG 2.2 AA | each shipped view: keyboard, focus, labels, contrast; automated + manual notes | T-UX-002 | każdy, 11 | M | IMPLEMENTED |
+| AT-BOOT-003 | AT-BOOT-001 | Health and ready | `/health` is liveness; `/ready` fails if DB is down | T-BOOT-003 | 1 | M | VERIFIED |
+| AT-BOOT-004 | AT-BOOT-001 | CI | format, lint, typecheck, unit tests, build run in CI | T-BOOT-004 | 1 | M | VERIFIED |
+| AT-BOOT-005 | AT-BOOT-001 | Secret scanning and `.env.example` | `.env.example` has names only; CI secret scan is on; `.env` is gitignored | T-BOOT-005 | 1 | M | VERIFIED |
+| AT-BOOT-006 | AT-BOOT-001 | Request-id logs | each request log line has `request_id`; no secrets or note bodies | T-BOOT-006 | 1 | M | VERIFIED |
+| AT-AUTH-001 | AT-AUTH-001 | Register | valid email+password creates user; duplicate email is a field error; password never stored plain | T-AUTH-001 | 1 | M | VERIFIED |
+| AT-AUTH-002 | AT-AUTH-001 | Login | valid credentials set session cookie; invalid credentials return the same generic error | T-AUTH-002 | 1 | M | VERIFIED |
+| AT-AUTH-003 | AT-AUTH-001 | Logout | logout clears server session; old cookie cannot call a protected route | T-AUTH-003 | 1 | M | VERIFIED |
+| AT-AUTH-004 | AT-AUTH-001 | Session cookie flags | cookie is HttpOnly, SameSite set, Secure outside local HTTP; session id regenerated at login | T-AUTH-004 | 1 | M | VERIFIED |
+| AT-AUTH-005 | AT-AUTH-001 | Login throttle | repeated failures are delayed or blocked; success resets the counter | T-AUTH-005 | 1 | M | VERIFIED |
+| AT-DATA-001 | AT-DATA-001 | Ownership column | every user-owned table has `user_id` NOT NULL FK | T-DATA-001 | 1 | M | VERIFIED |
+| AT-DATA-003 | AT-DATA-001 | Cross-user deny | user B reading/writing user A object gets 404/403; body has no A payload | T-DATA-003 | 1 | M | VERIFIED |
+| AT-DATA-004 | AT-DATA-001 | Ignore client owner id | request body `user_id` of another user does not change ownership | T-DATA-004 | 1 | M | VERIFIED |
+| AT-UX-001 | AT-UX-001 | Design tokens and shell | workspace shell uses shared components; no dashboard-as-home | T-UX-001 | 1 | M | VERIFIED |
+| AT-UX-003 | AT-UX-001 | Polish i18n | sample Stage 1 view strings come from `pl` catalog, not hard-coded in components | T-UX-003 | 1 | M | VERIFIED |
+| AT-UX-004 | AT-UX-001 | UI state matrix for Stage 1 views | login, register, shell rows filled in `UX_STATE_MATRIX.md` | T-UX-004 | 1 | M | VERIFIED |
+| AT-UX-002 | AT-UX-002 | WCAG 2.2 AA | each shipped view: keyboard, focus, labels, contrast; automated + manual notes | T-UX-002 | każdy, 11 | M | VERIFIED |
 | AT-SEC-001 | AT-SEC-001 | Threat model | Stage 0 threat model exists in `SECURITY_PRIVACY.md` | T-SEC-001 | 0 | M | IMPLEMENTED (doc only; plan accepted 2026-12-18) |
-| AT-SEC-002 | AT-SEC-001 | Security tests per slice | IDOR and relevant OWASP cases exist for each new resource | T-SEC-002 | każdy, 11 | M | IMPLEMENTED |
+| AT-SEC-002 | AT-SEC-001 | Security tests per slice | IDOR and relevant OWASP cases exist for each new resource | T-SEC-002 | każdy, 11 | M | VERIFIED |
 | AT-WS-001 | AT-WS-001 | Folder CRUD | create/rename/move/delete folder; persists after restart; other user denied | T-WS-001 | 2 | M | NOT STARTED |
 | AT-WS-006 | AT-WS-001 | Page CRUD | create/rename/move page under folder; persists; other user denied | T-WS-006 | 2 | M | NOT STARTED |
 | AT-WS-007 | AT-WS-001 | Block edit | add/edit/reorder/delete blocks including paragraph, code, math | T-WS-007 | 2 | M | NOT STARTED |
