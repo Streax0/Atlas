@@ -13,6 +13,7 @@ from atlas_api.config import get_settings
 from atlas_api.db import database_ready
 from atlas_api.errors import http_exception_handler, validation_exception_handler
 from atlas_api.logging_setup import configure_logging
+from atlas_api.routers import auth, workspaces
 
 configure_logging()
 logger = logging.getLogger("atlas.api")
@@ -23,6 +24,17 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         request_id = request.headers.get("X-Request-Id") or str(uuid.uuid4())
         request.state.request_id = request_id
         started = time.perf_counter()
+        length = request.headers.get("content-length")
+        if length and length.isdigit() and int(length) > 65536:
+            return JSONResponse(
+                status_code=413,
+                content={
+                    "code": "payload_too_large",
+                    "message": "Żądanie jest za duże.",
+                    "request_id": request_id,
+                },
+                headers={"X-Request-Id": request_id},
+            )
         try:
             response = await call_next(request)
         except Exception:
@@ -80,6 +92,8 @@ def create_app() -> FastAPI:
     )
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.include_router(auth.router)
+    app.include_router(workspaces.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str]:
