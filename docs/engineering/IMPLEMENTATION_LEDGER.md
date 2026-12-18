@@ -16,7 +16,9 @@ Dowód: komenda + data + wynik albo ścieżka do raportu/screenshotu.
 | AT-AUTH-002 | Login | IMPLEMENTED | 2026-12-18 pytest cookie set; unknown email and bad password share the same message | |
 | AT-AUTH-003 | Logout | IMPLEMENTED | 2026-12-18 old cookie after logout → `/me` 401 | |
 | AT-AUTH-004 | Cookie flags | IMPLEMENTED | 2026-12-18 HttpOnly + SameSite=lax; Secure when `ATLAS_COOKIE_SECURE=true`; login issues a new session cookie | |
-| AT-AUTH-005 | Login throttle | IMPLEMENTED | 2026-12-18 5 failures then correct password → 429 | |
+| AT-AUTH-005 | Login throttle | IMPLEMENTED | 2026-12-18 5 failures then correct password → 429; success resets; spoofed `X-Forwarded-For` does not bypass | |
+| AT-UX-002 contrast | Contrast | IMPLEMENTED | 2026-12-18 text pairs 7.44–15.26; focus ring `#0b57d0` on `#f3efe6` = 5.57 | |
+| AT-BOOT-002 timing | Health timing | IMPLEMENTED | 2026-12-18 20 local `/health` samples: p50 1.33 ms, p95 4.23 ms, max 22.98 ms | |
 | AT-DATA-003 | Cross-user deny | IMPLEMENTED | 2026-12-18 user B GET user A workspace → 404, body has no A name | |
 | AT-DATA-004 | Ignore client owner | IMPLEMENTED | 2026-12-18 PATCH with another `user_id` does not move ownership | |
 | AT-UX-001 | Shell | IMPLEMENTED | 2026-12-18 browser workspace is not a metric dashboard | screenshots in media/stage1 |

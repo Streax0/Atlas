@@ -50,7 +50,7 @@ export function AuthForm({ mode, offline, onSwitch, onSubmit }: AuthFormProps) {
       } else if (apiError.code === "invalid_credentials") {
         setFormError(t("error.generic"));
       } else {
-        setFormError(apiError.message || t("state.error"));
+        setFormError(t("state.error"));
       }
     } finally {
       setProcessing(false);

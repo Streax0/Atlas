@@ -16,9 +16,9 @@ REST `/api/v1` unless ADR says otherwise. OpenAPI is the source of truth at `/ap
 |---|---|---|---|
 | GET | `/health` | no | liveness, includes `request_id` |
 | GET | `/ready` | no | 200 if database answers, else 503 |
-| GET | `/api/v1/auth/csrf` | optional | sets `atlas_csrf`, returns token |
+| GET | `/api/v1/auth/csrf` | optional | issues a server-side challenge, sets `atlas_csrf`, returns token |
 | POST | `/api/v1/auth/register` | CSRF | creates user and default workspace, sets session |
-| POST | `/api/v1/auth/login` | CSRF | generic error, throttle, new session id |
+| POST | `/api/v1/auth/login` | CSRF | generic error, throttle, revokes prior sessions, new session id |
 | POST | `/api/v1/auth/logout` | CSRF | deletes server session |
 | GET | `/api/v1/auth/me` | session | current user |
 | GET | `/api/v1/workspaces/current` | session | caller workspace only |

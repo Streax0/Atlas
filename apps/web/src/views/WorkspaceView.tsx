@@ -48,7 +48,7 @@ export function WorkspaceView({
           onDenied();
           return;
         }
-        setError(err.message || t("state.error"));
+        setError(t("state.error"));
       })
       .finally(() => {
         if (!cancelled) {
@@ -78,7 +78,7 @@ export function WorkspaceView({
         onDenied();
         return;
       }
-      setError(apiError.message || t("state.error"));
+      setError(t("state.error"));
     } finally {
       setProcessing(false);
     }

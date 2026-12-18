@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.atlas_env == "production"
 
+    @property
+    def cookie_secure_enabled(self) -> bool:
+        # Local HTTP stays exempt. Production always sets Secure.
+        return self.cookie_secure or self.is_production
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -22,7 +22,7 @@ async function parseError(response: Response): Promise<ApiError> {
   try {
     return (await response.json()) as ApiError;
   } catch {
-    return { code: "http_error", message: "request_failed", request_id: "" };
+    return { code: "http_error", message: "", request_id: "" };
   }
 }
 

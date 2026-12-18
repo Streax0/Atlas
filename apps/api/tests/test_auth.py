@@ -192,4 +192,51 @@ def test_login_issues_new_session_cookie(client: TestClient) -> None:
         headers=csrf_headers(client),
     )
     assert second.status_code == 200
-    assert second.cookies.get("atlas_session") != first_cookie
+    new_cookie = second.cookies.get("atlas_session")
+    assert new_cookie != first_cookie
+    client.cookies.clear()
+    client.cookies.set("atlas_session", first_cookie or "")
+    replay = client.get("/api/v1/auth/me")
+    assert replay.status_code == 401
+    client.cookies.clear()
+    client.cookies.set("atlas_session", new_cookie or "")
+    fresh = client.get("/api/v1/auth/me")
+    assert fresh.status_code == 200
+
+
+def test_caller_chosen_csrf_is_rejected(client: TestClient) -> None:
+    client.cookies.set("atlas_csrf", "attacker-chosen-token")
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": "ania@example.com", "password": PASSWORD},
+        headers={"X-CSRF-Token": "attacker-chosen-token"},
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "csrf_rejected"
+
+
+def test_production_forces_secure_cookie(monkeypatch, client: TestClient) -> None:
+    from atlas_api.config import get_settings
+    from atlas_api.db import reset_engine
+    from atlas_api.main import create_app
+
+    monkeypatch.setenv("ATLAS_ENV", "production")
+    monkeypatch.setenv("ATLAS_COOKIE_SECURE", "false")
+    get_settings.cache_clear()
+    reset_engine()
+    secure_client = TestClient(create_app(), base_url="https://testserver")
+    response = secure_client.post(
+        "/api/v1/auth/register",
+        json={"email": "prod@example.com", "password": PASSWORD},
+        headers=csrf_headers(secure_client),
+    )
+    assert response.status_code == 201
+    session_cookie = next(
+        item
+        for item in response.headers.get_list("set-cookie")
+        if item.startswith("atlas_session=")
+    )
+    assert "Secure" in session_cookie
+    monkeypatch.setenv("ATLAS_ENV", "test")
+    get_settings.cache_clear()
+    reset_engine()

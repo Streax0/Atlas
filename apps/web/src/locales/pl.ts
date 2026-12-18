@@ -1,5 +1,7 @@
 export const pl = {
   "app.name": "ATLAS",
+  "app.description": "ATLAS — osobisty obszar nauki",
+  "app.missingRoot": "Brak elementu strony.",
   "app.skip": "Przejdź do treści",
   "nav.login": "Logowanie",
   "nav.register": "Rejestracja",
@@ -36,4 +38,5 @@ export const pl = {
   "state.processing": "Trwa zapisywanie…",
   "error.generic": "Nieprawidłowy e-mail lub hasło.",
   "error.throttled": "Zbyt wiele nieudanych prób. Spróbuj później.",
+  "error.requestFailed": "Nie udało się połączyć z serwerem.",
 } as const;

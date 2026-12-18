@@ -28,7 +28,14 @@ def test_migration_upgrade_and_rollback_on_empty_database() -> None:
     subprocess.run([alembic, "upgrade", "head"], cwd=API_DIR, env=env, check=True)
     engine = create_engine(MIGRATE_URL)
     tables = set(inspect(engine).get_table_names())
-    assert {"users", "sessions", "workspaces", "login_throttles", "audit_events"} <= tables
+    assert {
+        "users",
+        "sessions",
+        "workspaces",
+        "login_throttles",
+        "audit_events",
+        "csrf_challenges",
+    } <= tables
     inspector = inspect(engine)
     for table in ("sessions", "workspaces", "audit_events"):
         columns = {column["name"]: column for column in inspector.get_columns(table)}

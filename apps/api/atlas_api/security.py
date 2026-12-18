@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from pwdlib import PasswordHash
@@ -8,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas_api.config import get_settings
-from atlas_api.models import LoginThrottle, SessionRecord, User
+from atlas_api.models import CsrfChallenge, LoginThrottle, SessionRecord, User
 
 password_hasher = PasswordHash.recommended()
 
@@ -45,6 +46,35 @@ def session_expiry() -> datetime:
     return datetime.now(UTC) + timedelta(hours=get_settings().session_ttl_hours)
 
 
+def revoke_user_sessions(db: Session, user_id: uuid.UUID) -> None:
+    rows = db.scalars(select(SessionRecord).where(SessionRecord.user_id == user_id)).all()
+    for row in rows:
+        db.delete(row)
+    db.flush()
+
+
+def store_csrf_challenge(db: Session, token: str) -> None:
+    db.add(
+        CsrfChallenge(
+            token_hash=hash_token(token),
+            expires_at=datetime.now(UTC) + timedelta(hours=2),
+        )
+    )
+    db.flush()
+
+
+def consume_csrf_challenge(db: Session, token: str) -> bool:
+    record = db.scalar(select(CsrfChallenge).where(CsrfChallenge.token_hash == hash_token(token)))
+    if record is None:
+        return False
+    expires = record.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=UTC)
+    db.delete(record)
+    db.flush()
+    return expires > datetime.now(UTC)
+
+
 def create_session(db: Session, user: User) -> tuple[str, str, SessionRecord]:
     raw = new_token()
     csrf = new_token()
@@ -77,9 +107,7 @@ def load_session(db: Session, raw_token: str | None) -> SessionRecord | None:
     return record
 
 
-def client_ip(forwarded: str | None, fallback: str | None) -> str:
-    if forwarded:
-        return forwarded.split(",")[0].strip()[:64]
+def client_ip(fallback: str | None) -> str:
     return (fallback or "unknown")[:64]
 
 

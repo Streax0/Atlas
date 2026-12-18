@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 
 from atlas_api.db import get_session
 from atlas_api.models import SessionRecord, User
-from atlas_api.security import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE, load_session, tokens_match
+from atlas_api.security import (
+    CSRF_COOKIE,
+    CSRF_HEADER,
+    SESSION_COOKIE,
+    consume_csrf_challenge,
+    load_session,
+    tokens_match,
+)
 
 
 def db_session() -> Iterator[Session]:
@@ -22,11 +29,20 @@ def require_csrf(request: Request, db: Session = Depends(db_session)) -> None:
         )
     session = load_session(db, request.cookies.get(SESSION_COOKIE))
     request.state.session = session
-    if session is not None and not tokens_match(header, session.csrf_hash):
+    if session is not None:
+        if not tokens_match(header, session.csrf_hash):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "csrf_rejected", "message": "Brak ważnego tokenu CSRF."},
+            )
+        return
+    if not consume_csrf_challenge(db, header):
+        db.commit()
         raise HTTPException(
             status_code=403,
             detail={"code": "csrf_rejected", "message": "Brak ważnego tokenu CSRF."},
         )
+    db.commit()
 
 
 def load_request_session(

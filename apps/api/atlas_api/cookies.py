@@ -10,7 +10,7 @@ def set_session_cookies(response: Response, session_token: str, csrf_token: str)
         SESSION_COOKIE,
         session_token,
         httponly=True,
-        secure=settings.cookie_secure,
+        secure=settings.cookie_secure_enabled,
         samesite="lax",
         path="/",
         max_age=settings.session_ttl_hours * 3600,
@@ -19,7 +19,7 @@ def set_session_cookies(response: Response, session_token: str, csrf_token: str)
         CSRF_COOKIE,
         csrf_token,
         httponly=False,
-        secure=settings.cookie_secure,
+        secure=settings.cookie_secure_enabled,
         samesite="lax",
         path="/",
         max_age=settings.session_ttl_hours * 3600,
@@ -29,10 +29,18 @@ def set_session_cookies(response: Response, session_token: str, csrf_token: str)
 def clear_session_cookies(response: Response) -> None:
     settings = get_settings()
     response.delete_cookie(
-        SESSION_COOKIE, path="/", secure=settings.cookie_secure, httponly=True, samesite="lax"
+        SESSION_COOKIE,
+        path="/",
+        secure=settings.cookie_secure_enabled,
+        httponly=True,
+        samesite="lax",
     )
     response.delete_cookie(
-        CSRF_COOKIE, path="/", secure=settings.cookie_secure, httponly=False, samesite="lax"
+        CSRF_COOKIE,
+        path="/",
+        secure=settings.cookie_secure_enabled,
+        httponly=False,
+        samesite="lax",
     )
 
 
@@ -42,7 +50,7 @@ def set_csrf_cookie(response: Response, csrf_token: str) -> None:
         CSRF_COOKIE,
         csrf_token,
         httponly=False,
-        secure=settings.cookie_secure,
+        secure=settings.cookie_secure_enabled,
         samesite="lax",
         path="/",
         max_age=settings.session_ttl_hours * 3600,

@@ -25,8 +25,9 @@ def test_user_b_cannot_read_user_a_workspace(client: TestClient) -> None:
     _register(client, "b@example.com")
     denied = client.get(f"/api/v1/workspaces/{workspace_id}")
     assert denied.status_code == 404
+    assert denied.json()["code"] == "not_found"
     assert name_a not in denied.text
-    assert workspace_id not in denied.text or denied.json()["code"] == "not_found"
+    assert workspace_id not in denied.text
     current_b = client.get("/api/v1/workspaces/current")
     assert current_b.status_code == 200
     assert current_b.json()["id"] != workspace_id

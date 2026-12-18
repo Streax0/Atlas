@@ -17,6 +17,8 @@ from atlas_api.security import (
     normalize_email,
     record_login_failure,
     reset_login_failures,
+    revoke_user_sessions,
+    store_csrf_challenge,
     throttle_locked,
     verify_password,
 )
@@ -43,9 +45,10 @@ def issue_csrf(
     session: SessionRecord | None = Depends(load_request_session),
 ) -> CsrfOut:
     token = new_token()
+    store_csrf_challenge(db, token)
     if session is not None:
         session.csrf_hash = hash_token(token)
-        db.commit()
+    db.commit()
     set_csrf_cookie(response, token)
     return CsrfOut(csrf_token=token)
 
@@ -91,7 +94,7 @@ def login(
     email = normalize_email(str(payload.email))
     # Stage 1 binds throttle to the direct client address. A caller-supplied
     # X-Forwarded-For value is ignored so it cannot reset the failure counter.
-    ip = client_ip(None, request.client.host if request.client else None)
+    ip = client_ip(request.client.host if request.client else None)
     if throttle_locked(db, email, ip):
         raise HTTPException(
             status_code=429,
@@ -109,6 +112,7 @@ def login(
             status_code=401, detail={"code": "invalid_credentials", "message": GENERIC_LOGIN}
         )
     reset_login_failures(db, email, ip)
+    revoke_user_sessions(db, user.id)
     raw, csrf, _session = create_session(db, user)
     _audit(db, request, "login", user.id)
     db.commit()
