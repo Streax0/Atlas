@@ -25,4 +25,26 @@ REST `/api/v1` unless ADR says otherwise. OpenAPI is the source of truth at `/ap
 | GET | `/api/v1/workspaces/{id}` | session | 404 if not owner |
 | PATCH | `/api/v1/workspaces/{id}` | session + CSRF | ignores body `user_id` |
 
-JSON bodies larger than 65536 bytes return 413.
+JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a page document can be saved.
+
+## Stage 2 endpoints
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/workspace/tree` | session | caller folders, pages, placements |
+| POST | `/api/v1/folders` | session + CSRF | ignores body `user_id` |
+| PATCH | `/api/v1/folders/{id}` | session + CSRF | rename or move; cycle rejected |
+| DELETE | `/api/v1/folders/{id}` | session + CSRF | trash folder and its pages |
+| POST | `/api/v1/folders/{id}/restore` | session + CSRF | restore trashed folder |
+| POST | `/api/v1/pages` | session + CSRF | creates version 1 |
+| GET | `/api/v1/pages/{id}` | session | 404 if not owner or trashed |
+| PUT | `/api/v1/pages/{id}` | session + CSRF | `base_version` and `idempotency_key`; 409 on conflict |
+| PATCH | `/api/v1/pages/{id}` | session + CSRF | move page |
+| DELETE | `/api/v1/pages/{id}` | session + CSRF | trash, same id kept |
+| POST | `/api/v1/pages/{id}/restore` | session + CSRF | restore same id |
+| GET | `/api/v1/pages/{id}/versions` | session | version list |
+| POST | `/api/v1/pages/{id}/versions/{version_id}/restore` | session + CSRF | restore creates a new version |
+| POST | `/api/v1/pages/{id}/undo` | session + CSRF | previous version becomes a new version |
+| POST | `/api/v1/pages/{id}/placements` | session + CSRF | second folder reference, same page id |
+| GET | `/api/v1/trash` | session | caller trash only |
+| GET | `/api/v1/search?q=` | session | owner filter in SQL; empty query 422 |

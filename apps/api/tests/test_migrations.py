@@ -35,9 +35,27 @@ def test_migration_upgrade_and_rollback_on_empty_database() -> None:
         "login_throttles",
         "audit_events",
         "csrf_challenges",
+        "folders",
+        "pages",
+        "blocks",
+        "page_versions",
+        "page_links",
+        "page_placements",
+        "page_save_receipts",
     } <= tables
     inspector = inspect(engine)
-    for table in ("sessions", "workspaces", "audit_events"):
+    for table in (
+        "sessions",
+        "workspaces",
+        "audit_events",
+        "folders",
+        "pages",
+        "blocks",
+        "page_versions",
+        "page_links",
+        "page_placements",
+        "page_save_receipts",
+    ):
         columns = {column["name"]: column for column in inspector.get_columns(table)}
         assert "user_id" in columns
         if table != "audit_events":

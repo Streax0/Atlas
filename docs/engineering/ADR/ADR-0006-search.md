@@ -26,6 +26,7 @@
 - Stage 2: FTS on page text projection, owner filter, empty and error states.
 - Stage 4/5: FTS on document chunks with provenance.
 - Polish: start with `simple` plus unaccent if needed; do not assume an English stemmer is correct for Polish. Record the chosen config in Stage 2.
+- Stage 2 choice, 2026-12-18: `to_tsvector('simple', unaccent(title || ' ' || plain_text))` and `plainto_tsquery('simple', unaccent(query))`. The same SQL statement filters `user_id` and `deleted_at IS NULL`.
 - pgvector: off until evaluation.
 
 ## Consequences

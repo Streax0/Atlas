@@ -115,6 +115,86 @@ button:disabled {
   margin: 0;
 }
 
+.workspace-main {
+  width: min(72rem, calc(100% - 2rem));
+  margin: 1.5rem auto 2.5rem;
+}
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.tree,
+.tree ul {
+  padding-left: 1rem;
+}
+
+.tree li {
+  margin: 0.45rem 0;
+}
+
+.inline-label,
+.formula-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.45rem 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+
+.editor-surface {
+  min-height: 12rem;
+  padding: 0.7rem;
+  border: 1px solid #6f675c;
+  background: #fffdf8;
+}
+
+.editor-surface:focus {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+.page-link {
+  text-decoration: underline;
+}
+
+.save-state {
+  font-weight: 650;
+}
+
+.conflict {
+  border: 1px solid #8a2b2b;
+  padding: 0.7rem;
+  margin: 0.6rem 0;
+}
+
+.conflict button {
+  margin-right: 0.4rem;
+}
+
+select {
+  font: inherit;
+  padding: 0.4rem;
+  border: 1px solid #6f675c;
+  background: #fffdf8;
+  color: inherit;
+}
+
+select:focus {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
 .shell-header {
   display: flex;
   flex-wrap: wrap;
@@ -143,5 +223,13 @@ button:disabled {
 
   .shell-header .who {
     margin-left: auto;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-main {
+    margin: 1rem auto;
   }
 }

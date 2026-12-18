@@ -1,6 +1,6 @@
 # ATLAS — instrukcje repozytorium
 
-ATLAS to osobista aplikacja do nauki (workspace, dokumenty, cele i ścieżki, lekcje, zadania, adaptacyjne powtórki, analityka, AI wielu dostawców). Stage 1 code is in `apps/api` and `apps/web`. Later stages are not started.
+ATLAS to osobista aplikacja do nauki (workspace, dokumenty, cele i ścieżki, lekcje, zadania, adaptacyjne powtórki, analityka, AI wielu dostawców). Stage 1 and Stage 2 code is in `apps/api` and `apps/web`. Stage 1 is not closed: remote CI is UNVERIFIED. Stage 3 is not started.
 
 ## Start każdej sesji (obowiązkowo)
 1. Przeczytaj `docs/engineering/CURRENT_STATE.md` i `docs/engineering/SESSION_HANDOFF.md` — kontynuuj od checkpointu.

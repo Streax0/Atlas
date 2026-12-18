@@ -21,6 +21,10 @@ Deferred entities (not MVP): Topic, TopicRelation, LearningMethod, MethodEvidenc
 - Learning events append-only. Schedules derived from events + `algorithm_version`.
 - AI and derived rows store model/prompt/algorithm version.
 
+## Stage 2 physical tables
+
+Migration `0003_workspace_pages` adds `folders`, `pages`, `blocks`, `page_versions`, `page_links`, `page_placements`, and `page_save_receipts`. Every one of those tables has `user_id` NOT NULL. A page stores canonical Tiptap JSON in `pages.content` and a plain-text projection in `pages.plain_text`. `pages.search_vector` uses PostgreSQL `simple` plus `unaccent`. `page_placements` shows the same page id in a second folder without copying the page. Delete sets `deleted_at`; restore clears it and keeps the same id. An accepted save increments `pages.version` and inserts `page_versions` in the same transaction. A stale `base_version` returns 409 and does not overwrite. The same `idempotency_key` returns the already saved page.
+
 ## Stage 1 physical tables
 
 Migration `0001_identity` creates: `users`, `sessions`, `login_throttles`, `workspaces`, `audit_events`. Migration `0002_csrf_challenges` adds `csrf_challenges` for server-issued pre-session CSRF tokens.

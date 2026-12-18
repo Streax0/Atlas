@@ -3,10 +3,67 @@ export type ApiError = {
   message: string;
   request_id: string;
   fields?: Record<string, string>;
+  current?: PageDetail;
 };
 
 export type User = { id: string; email: string };
 export type Workspace = { id: string; name: string };
+
+export type Folder = {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  deleted_at: string | null;
+};
+
+export type PageSummary = {
+  id: string;
+  title: string;
+  folder_id: string | null;
+  parent_page_id: string | null;
+  version: number;
+};
+
+export type PageBlock = {
+  id: string;
+  position: number;
+  block_type: string;
+  content: Record<string, unknown>;
+};
+
+export type PageDetail = {
+  id: string;
+  title: string;
+  folder_id: string | null;
+  parent_page_id: string | null;
+  version: number;
+  content: Record<string, unknown>;
+  plain_text: string;
+  deleted_at: string | null;
+  blocks: PageBlock[];
+  backlinks: { page_id: string; title: string }[];
+  placements: string[];
+};
+
+export type WorkspaceTree = {
+  folders: Folder[];
+  pages: PageSummary[];
+  placements: { page_id: string; folder_id: string }[];
+};
+
+export type PageVersion = {
+  id: string;
+  version: number;
+  title: string;
+  created_at: string;
+};
+
+export type SearchResult = {
+  query: string;
+  hits: { page_id: string; title: string; snippet: string }[];
+};
+
+export type Trash = { folders: Folder[]; pages: PageSummary[] };
 
 function readCookie(name: string): string | null {
   const parts = document.cookie.split(";").map((part) => part.trim());
@@ -35,10 +92,14 @@ export async function ensureCsrf(): Promise<string> {
   return body.csrf_token;
 }
 
-async function mutate<T>(path: string, body?: unknown): Promise<T> {
+async function mutate<T>(
+  path: string,
+  body?: unknown,
+  method = "POST",
+): Promise<T> {
   const csrf = (await ensureCsrf()) || readCookie("atlas_csrf");
   const response = await fetch(path, {
-    method: "POST",
+    method,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
@@ -106,4 +167,131 @@ export async function renameWorkspace(
     throw await parseError(response);
   }
   return (await response.json()) as Workspace;
+}
+
+async function readJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { credentials: "include" });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as T;
+}
+
+export function getTree(): Promise<WorkspaceTree> {
+  return readJson<WorkspaceTree>("/api/v1/workspace/tree");
+}
+
+export function getPage(id: string): Promise<PageDetail> {
+  return readJson<PageDetail>(`/api/v1/pages/${id}`);
+}
+
+export function getVersions(id: string): Promise<PageVersion[]> {
+  return readJson<PageVersion[]>(`/api/v1/pages/${id}/versions`);
+}
+
+export function getTrash(): Promise<Trash> {
+  return readJson<Trash>("/api/v1/trash");
+}
+
+export function searchPages(query: string): Promise<SearchResult> {
+  return readJson<SearchResult>(
+    `/api/v1/search?q=${encodeURIComponent(query)}`,
+  );
+}
+
+export function createFolder(
+  name: string,
+  parentId: string | null,
+): Promise<Folder> {
+  return mutate<Folder>("/api/v1/folders", { name, parent_id: parentId });
+}
+
+export function renameFolder(id: string, name: string): Promise<Folder> {
+  return mutate<Folder>(`/api/v1/folders/${id}`, { name }, "PATCH");
+}
+
+export function moveFolder(
+  id: string,
+  parentId: string | null,
+): Promise<Folder> {
+  return mutate<Folder>(
+    `/api/v1/folders/${id}`,
+    { parent_id: parentId },
+    "PATCH",
+  );
+}
+
+export function trashFolder(id: string): Promise<Folder> {
+  return mutate<Folder>(`/api/v1/folders/${id}`, undefined, "DELETE");
+}
+
+export function restoreFolder(id: string): Promise<Folder> {
+  return mutate<Folder>(`/api/v1/folders/${id}/restore`);
+}
+
+export function createPage(
+  title: string,
+  folderId: string | null,
+): Promise<PageDetail> {
+  return mutate<PageDetail>("/api/v1/pages", { title, folder_id: folderId });
+}
+
+export function savePage(
+  id: string,
+  body: {
+    base_version: number;
+    idempotency_key: string;
+    title: string;
+    content: Record<string, unknown>;
+  },
+): Promise<PageDetail> {
+  return mutate<PageDetail>(`/api/v1/pages/${id}`, body, "PUT");
+}
+
+export function movePage(
+  id: string,
+  folderId: string | null,
+): Promise<PageDetail> {
+  return mutate<PageDetail>(
+    `/api/v1/pages/${id}`,
+    { folder_id: folderId },
+    "PATCH",
+  );
+}
+
+export function trashPage(id: string): Promise<PageSummary> {
+  return mutate<PageSummary>(`/api/v1/pages/${id}`, undefined, "DELETE");
+}
+
+export function restorePage(id: string): Promise<PageDetail> {
+  return mutate<PageDetail>(`/api/v1/pages/${id}/restore`);
+}
+
+export function restoreVersion(
+  pageId: string,
+  versionId: string,
+  baseVersion: number,
+): Promise<PageDetail> {
+  return mutate<PageDetail>(
+    `/api/v1/pages/${pageId}/versions/${versionId}/restore`,
+    { base_version: baseVersion },
+  );
+}
+
+export function undoPage(
+  pageId: string,
+  baseVersion: number,
+): Promise<PageDetail> {
+  return mutate<PageDetail>(`/api/v1/pages/${pageId}/undo`, {
+    base_version: baseVersion,
+  });
+}
+
+export function placePage(
+  pageId: string,
+  folderId: string,
+): Promise<PageDetail> {
+  return mutate<PageDetail>(`/api/v1/pages/${pageId}/placements`, {
+    folder_id: folderId,
+  });
 }

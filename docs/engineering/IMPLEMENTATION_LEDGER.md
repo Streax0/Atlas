@@ -38,4 +38,35 @@ Independent review 5 passed on `0ae0e2d`: `/cursor/stores/bc-0158c268-1b50-4391-
 What could fail in production: cookie `Secure` is off on local HTTP; HTTPS is required before a non-local deploy. Login throttle is a database row keyed by email and direct client IP, not a distributed limiter. `GET /api/v1/auth/csrf` stores challenges until expiry, with no sweeper. Client types are not generated from OpenAPI. The `/ready` unit test does not stop PostgreSQL; the live cluster stop/start did. The forwarded-header throttle test uses TestClient; the live Uvicorn check is the bypass evidence. Orca did not speak the Stage 1 views. `psycopg` is LGPL-3.0-only. Remote CI has no check run.
 
 Checked: auth, CSRF, session revocation, throttle with spoofed forwarded IP, two-user isolation, migrations, secret scan, forbidden-marker audit, Polish UI, keyboard and axe on Stage 1 views, local license inventory.
-Not checked: remote CI result, successful screen-reader speech, Stage 2 features.
+Not checked: remote CI result, successful screen-reader speech.
+
+Stage 1 decision 2026-12-18: no external CI account. Local `./scripts/ci.sh` and independent review 5 are the available evidence. Remote CI stays UNVERIFIED because Origin reported no checks. Tag `stage-1-done` is not applied. PR #1 is not merged.
+
+## Stage 2
+
+| ID | Feature | Status | Dowód | Notatki |
+|---|---|---|---|---|
+| AT-WS-001 | Folder CRUD | IMPLEMENTED | 2026-12-18 `test_folder_page_block_crud_and_other_user_denied`; browser created folder `Algebra` | Other user PATCH folder → 404 |
+| AT-WS-006 | Page CRUD | IMPLEMENTED | same test; restart kept page `fb991348-4a9f-453e-91f9-4abd65387e50` text `zostaje po restarcie` | |
+| AT-WS-007 | Block edit | IMPLEMENTED | save stored paragraph, codeBlock, blockMath; reorder changed block order | Browser move and delete controls exist |
+| AT-WS-002 | Autosave | IMPLEMENTED | `test_autosave_retry_keeps_acknowledged_text`; browser offline kept draft `po zerwaniu`, then reload still showed it | |
+| AT-WS-008 | Edit conflict | IMPLEMENTED | `test_two_writers_get_explicit_conflict`; browser second tab showed `Konflikt zapisu` and server text stayed `karta A` | |
+| AT-WS-003 | Versions | IMPLEMENTED | `test_version_restore_trash_and_undo` restore created a new version | |
+| AT-WS-009 | Trash | IMPLEMENTED | same test restore returned the same page id; browser restore returned `Wzory` | |
+| AT-WS-012 | Undo | IMPLEMENTED | undo restored `drugi zapis` as version 5 | |
+| AT-WS-004 | Backlinks | IMPLEMENTED | `test_backlinks_and_shared_placement`; other user GET page → 404 | |
+| AT-WS-011 | Shared page | IMPLEMENTED | placement in folder B; `pages` count for title `Cel` stayed 1 | |
+| AT-WS-005 | FTS | IMPLEMENTED | `test_search_owner_filter_empty_and_miss`; config `simple` + `unaccent` | 10000 blocks, search p95 4.9 ms |
+| AT-WS-010 | Formula and code | IMPLEMENTED | browser `.katex` count 1 for `E=mc^2`; invalid formula class `katex-error`; code `print(1)` | `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/formula-desktop.png` |
+| Autosave timing | Budget | IMPLEMENTED | 20 saves of a 100-block page: p95 22.52 ms, budget 300 ms | |
+| Screen reader | Orca pass | UNVERIFIED | 2026-12-18 `timeout 8s orca --replace` stayed running until the process was stopped | No Stage 2 speech was observed |
+| Remote CI | Origin checks | UNVERIFIED | Stage 1 PR #1 previously returned `No checks reported.` | No external CI account was created |
+
+Independent review of Stage 2 is still required before these rows become VERIFIED.
+
+## Self-critique Stage 2
+
+What could fail: two tabs share `localStorage`, but each tab now saves its own editor content and ignores the other tab's draft unless that tab is dirty. Folder rename uses `window.prompt`. Request size limit is 1 MiB. Screen reader speech was not observed. Remote CI has no check run.
+
+Checked: folder/page/block API, owner denial, idempotent save, conflict, versions, trash, undo, backlinks, one stored page in two folders, search owner filter, formula and code in Chrome, disconnect draft, restart persistence, local CI.
+Not checked: screen-reader speech, remote CI.

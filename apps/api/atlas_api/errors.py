@@ -19,6 +19,14 @@ def error_body(
     return body
 
 
+def conflict_current(detail: object) -> dict[str, Any] | None:
+    if isinstance(detail, dict):
+        current = detail.get("current")
+        if isinstance(current, dict):
+            return current
+    return None
+
+
 def request_id_of(request: Request) -> str:
     return getattr(request.state, "request_id", "missing")
 
@@ -38,11 +46,15 @@ async def http_exception_handler(request: Request, exc: Exception) -> JSONRespon
             fields = {str(k): str(v) for k, v in raw_fields.items()}
     elif isinstance(detail, str):
         message = detail
+    payload = error_body(
+        code=code, message=message, request_id=request_id_of(request), fields=fields
+    )
+    current = conflict_current(detail)
+    if current is not None:
+        payload["current"] = current
     return JSONResponse(
         status_code=exc.status_code,
-        content=error_body(
-            code=code, message=message, request_id=request_id_of(request), fields=fields
-        ),
+        content=payload,
         headers={"X-Request-Id": request_id_of(request)},
     )
 

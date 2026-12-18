@@ -41,7 +41,7 @@ def client(migrated_database: None) -> Iterator[TestClient]:
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE csrf_challenges, audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
+                "TRUNCATE page_save_receipts, page_placements, page_links, page_versions, blocks, pages, folders, csrf_challenges, audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
             )
         )
     with TestClient(create_app()) as test_client:
