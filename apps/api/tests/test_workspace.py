@@ -309,6 +309,41 @@ def test_search_owner_filter_empty_and_miss(client: TestClient) -> None:
     assert page_id not in other.text
 
 
+def test_search_keeps_a_word_split_by_bold(client: TestClient) -> None:
+    _register(client, "search-bold@example.com")
+    page_id = _post(client, "/api/v1/pages", {"title": "Ruch"}).json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "base_version": 1,
+            "idempotency_key": "search-bold-01",
+            "title": "Ruch",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Drug",
+                                "marks": [{"type": "bold"}],
+                            },
+                            {"type": "text", "text": "i akapit."},
+                        ],
+                    }
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200
+    assert saved.json()["plain_text"] == "Drugi akapit."
+    hit = client.get("/api/v1/search", params={"q": "Drugi akapit"})
+    assert hit.status_code == 200
+    assert hit.json()["hits"][0]["page_id"] == page_id
+
+
 def test_folder_restore_keeps_earlier_trash_and_shared_placement(client: TestClient) -> None:
     _register(client, "trash-rules@example.com")
     folder_a = _post(client, "/api/v1/folders", {"name": "Folder A"}).json()["id"]

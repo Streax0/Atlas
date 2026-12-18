@@ -200,7 +200,7 @@ export function WorkspaceView({
             <span className="tree-name">{folder.name}</span>
             <button
               type="button"
-              className="row-action"
+              className="row-action icon-button"
               aria-expanded={menuId === folder.id}
               aria-label={`${t("workspace.folderActions")} ${folder.name}`}
               onClick={() =>
@@ -209,7 +209,7 @@ export function WorkspaceView({
                 )
               }
             >
-              {t("workspace.folderActions")}
+              ···
             </button>
           </div>
           {menuId === folder.id ? (
@@ -306,7 +306,11 @@ export function WorkspaceView({
     parentId: string | null = null,
   ) {
     return pagesInFolder(folderId)
-      .filter((page) => page.parent_page_id === parentId)
+      .filter((page) => {
+        if (parentId !== null) return page.parent_page_id === parentId;
+        if (!page.parent_page_id) return true;
+        return !tree?.pages.some((item) => item.id === page.parent_page_id);
+      })
       .map((page) => (
         <li key={`${folderId ?? "root"}-${page.id}`}>
           <div className="tree-row">
@@ -321,14 +325,14 @@ export function WorkspaceView({
             </button>
             <button
               type="button"
-              className="row-action"
+              className="row-action icon-button"
               aria-expanded={menuId === page.id}
               aria-label={`${t("workspace.pageActions")} ${page.title}`}
               onClick={() =>
                 setMenuId((current) => (current === page.id ? null : page.id))
               }
             >
-              {t("workspace.pageActions")}
+              ···
             </button>
           </div>
           {menuId === page.id ? (
@@ -452,26 +456,57 @@ export function WorkspaceView({
               </button>
             </h1>
           )}
-          <div className="sidebar-create">
-            <button
-              type="button"
-              className="quiet"
-              onClick={() =>
-                setComposer((value) => (value === "page" ? null : "page"))
-              }
-            >
-              {t("workspace.newPage")}
-            </button>
-            <button
-              type="button"
-              className="quiet"
-              onClick={() =>
-                setComposer((value) => (value === "folder" ? null : "folder"))
-              }
-            >
-              {t("workspace.newFolder")}
-            </button>
-          </div>
+        </div>
+        <form className="sidebar-search" onSubmit={runSearch}>
+          <Field
+            id="search-query"
+            label={t("search.label")}
+            value={query}
+            onChange={setQuery}
+          />
+          <button type="submit" className="sr-only">
+            {t("search.submit")}
+          </button>
+        </form>
+        {searchError ? <Banner tone="error">{searchError}</Banner> : null}
+        {search && search.hits.length === 0 ? (
+          <p className="empty">{t("search.noHits")}</p>
+        ) : null}
+        {search && search.hits.length > 0 ? (
+          <ul className="search-hits">
+            {search.hits.map((hit) => (
+              <li key={hit.page_id}>
+                <button
+                  type="button"
+                  className="tree-page"
+                  onClick={() => openPage(hit.page_id)}
+                >
+                  {hit.title}
+                </button>
+                <span>{hit.snippet}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="sidebar-create">
+          <button
+            type="button"
+            className="quiet"
+            onClick={() =>
+              setComposer((value) => (value === "page" ? null : "page"))
+            }
+          >
+            {t("workspace.newPage")}
+          </button>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() =>
+              setComposer((value) => (value === "folder" ? null : "folder"))
+            }
+          >
+            {t("workspace.newFolder")}
+          </button>
         </div>
         {composer === "folder" ? (
           <form onSubmit={handleCreateFolder}>
@@ -552,37 +587,6 @@ export function WorkspaceView({
             {renderFolders(null, tree?.folders ?? [])}
           </ul>
         </nav>
-        <form onSubmit={runSearch}>
-          <Field
-            id="search-query"
-            label={t("search.label")}
-            value={query}
-            onChange={setQuery}
-          />
-          <button type="submit" className="quiet">
-            {t("search.submit")}
-          </button>
-        </form>
-        {searchError ? <Banner tone="error">{searchError}</Banner> : null}
-        {search && search.hits.length === 0 ? (
-          <p className="empty">{t("search.noHits")}</p>
-        ) : null}
-        {search && search.hits.length > 0 ? (
-          <ul className="search-hits">
-            {search.hits.map((hit) => (
-              <li key={hit.page_id}>
-                <button
-                  type="button"
-                  className="tree-page"
-                  onClick={() => openPage(hit.page_id)}
-                >
-                  {hit.title}
-                </button>
-                <span>{hit.snippet}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
         <button
           type="button"
           className="quiet"

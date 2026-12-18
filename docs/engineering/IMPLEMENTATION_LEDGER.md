@@ -62,7 +62,7 @@ Stage 1 decision 2026-12-18: no external CI account. Local `./scripts/ci.sh` and
 | Screen reader | Orca pass | UNVERIFIED | 2026-12-18 `timeout 8s orca --replace` stayed running until the process was stopped | No Stage 2 speech was observed |
 | Remote CI | Origin checks | UNVERIFIED | 2026-12-18 `origin pr checks 2` → `No checks reported.`, exit 1 | No external CI account was created |
 
-Independent review 2 passed with notes on `29fdca6`: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage2-independent-review-2.md`. H1 and H2 are closed. No critical or high finding is open. Local `./scripts/ci.sh` → `ci.sh: green`, 33 passed. Remote CI stays UNVERIFIED: `origin pr checks 2` → `No checks reported.`, exit 1. Screen-reader speech stays UNVERIFIED.
+Independent review 2 passed with notes on `29fdca6`: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/internal/stage2-independent-review-2.md`. H1 and H2 are closed. No critical or high finding is open. Local `./scripts/ci.sh` → `ci.sh: green`, 34 passed. Remote CI stays UNVERIFIED: `origin pr checks 2` → `No checks reported.`, exit 1. Screen-reader speech stays UNVERIFIED. The later notes layout is not covered by review 2.
 
 Review 2 notes were still open on `29fdca6`. The redesign changed formula insert, conflict refs, page-link Enter, and folder rename. The fresh review has not confirmed those changes. Logged-out `/api/v1/auth/me` can still log 401.
 

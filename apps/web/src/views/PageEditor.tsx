@@ -84,6 +84,7 @@ export function PageEditor({
   const dirty = useRef(false);
   const saveKey = useRef<string | null>(null);
   const applying = useRef(false);
+  const loadedPageId = useRef<string | null>(null);
   const baseVersion = useRef(1);
   const menuRef = useRef<MenuMode>(null);
   const slashIndexRef = useRef(0);
@@ -133,6 +134,10 @@ export function PageEditor({
         }
         if (event.key === "Escape") {
           event.preventDefault();
+          const range = slashRange.current;
+          if (menuRef.current === "slash" && range) {
+            _view.dispatch(_view.state.tr.delete(range.from, range.to));
+          }
           closeMenu();
           return true;
         }
@@ -275,7 +280,7 @@ export function PageEditor({
   }
 
   function scheduleSave() {
-    if (!pageRef.current || !editor) {
+    if (!pageRef.current || !editor || loadedPageId.current !== pageId) {
       return;
     }
     dirty.current = true;
@@ -304,7 +309,9 @@ export function PageEditor({
       !editor ||
       !dirty.current ||
       saving.current ||
-      conflictRef.current
+      conflictRef.current ||
+      loadedPageId.current !== current.id ||
+      current.id !== pageId
     ) {
       return;
     }
@@ -376,6 +383,13 @@ export function PageEditor({
 
   useEffect(() => {
     let cancelled = false;
+    loadedPageId.current = null;
+    applying.current = true;
+    dirty.current = false;
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
     setLoading(true);
     setError(null);
     conflictRef.current = null;
@@ -397,6 +411,7 @@ export function PageEditor({
           (draft?.content ?? loaded.content) as Record<string, unknown>,
         );
         applying.current = false;
+        loadedPageId.current = pageId;
         dirty.current = Boolean(draft);
         saveKey.current = draft?.idempotencyKey ?? null;
         baseVersion.current = draft?.baseVersion ?? loaded.version;
@@ -561,12 +576,13 @@ export function PageEditor({
         </p>
         <button
           type="button"
-          className="quiet"
+          className="quiet icon-button"
           aria-expanded={pageMenu}
           aria-controls="page-menu"
+          aria-label={t("editor.pageMenu")}
           onClick={() => setPageMenu((value) => !value)}
         >
-          {t("editor.pageMenu")}
+          ···
         </button>
       </div>
       <input
@@ -610,6 +626,7 @@ export function PageEditor({
           <button
             type="button"
             className="quiet"
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => editor?.chain().focus().toggleBold().run()}
           >
             {t("editor.bold")}
@@ -619,8 +636,11 @@ export function PageEditor({
       <div className="block-rail">
         <button
           type="button"
-          className="quiet"
+          className="quiet add-block"
           aria-expanded={menu === "plus"}
+          aria-label={t("editor.addBlock")}
+          title={t("editor.addBlock")}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             menuRef.current = "plus";
             setMenu("plus");
@@ -629,16 +649,37 @@ export function PageEditor({
             setSlashIndex(0);
           }}
         >
-          {t("editor.addBlock")}
+          +
         </button>
-        <button type="button" className="quiet" onClick={() => moveBlock(-1)}>
-          {t("editor.moveUp")}
+        <button
+          type="button"
+          className="quiet"
+          aria-label={t("editor.moveUp")}
+          title={t("editor.moveUp")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => moveBlock(-1)}
+        >
+          ↑
         </button>
-        <button type="button" className="quiet" onClick={() => moveBlock(1)}>
-          {t("editor.moveDown")}
+        <button
+          type="button"
+          className="quiet"
+          aria-label={t("editor.moveDown")}
+          title={t("editor.moveDown")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => moveBlock(1)}
+        >
+          ↓
         </button>
-        <button type="button" className="quiet" onClick={() => deleteBlock()}>
-          {t("editor.deleteBlock")}
+        <button
+          type="button"
+          className="quiet"
+          aria-label={t("editor.deleteBlock")}
+          title={t("editor.deleteBlock")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => deleteBlock()}
+        >
+          ×
         </button>
       </div>
       {menu === "slash" || menu === "plus" ? (
@@ -729,14 +770,19 @@ export function PageEditor({
           </button>
         </form>
       ) : null}
-      <p className="slash-hint">{t("editor.slashHint")}</p>
       <div
         className="page-body"
-        onClick={(event) => {
-          const target = (event.target as HTMLElement).closest(
-            "[data-page-link]",
-          );
-          const linked = target?.getAttribute("data-page-link");
+        onClickCapture={(event) => {
+          const node = event.target;
+          const element =
+            node instanceof Element
+              ? node
+              : node instanceof Node
+                ? node.parentElement
+                : null;
+          const linked = element
+            ?.closest("[data-page-link]")
+            ?.getAttribute("data-page-link");
           if (linked) {
             onOpenPage(linked);
           }

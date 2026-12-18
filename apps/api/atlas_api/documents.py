@@ -94,28 +94,35 @@ def _walk(node: object, counter: dict[str, int], depth: int) -> None:
 
 
 def plain_text(document: dict[str, Any]) -> str:
-    parts: list[str] = []
-    _collect_text(document, parts)
-    return " ".join(part for part in parts if part).strip()
+    return _plain_text(document).strip()
 
 
-def _collect_text(node: dict[str, Any], parts: list[str]) -> None:
+def _plain_text(node: dict[str, Any]) -> str:
     node_type = node.get("type")
-    if node_type == "text" and isinstance(node.get("text"), str):
-        parts.append(node["text"])
+    text_value = node.get("text")
+    if node_type == "text" and isinstance(text_value, str):
+        return text_value
     if node_type in {"blockMath", "inlineMath"}:
         attrs = node.get("attrs")
-        if isinstance(attrs, dict) and isinstance(attrs.get("latex"), str):
-            parts.append(attrs["latex"])
+        latex = attrs.get("latex") if isinstance(attrs, dict) else None
+        if isinstance(latex, str):
+            return latex
+        return ""
     if node_type == "pageLink":
         attrs = node.get("attrs")
-        if isinstance(attrs, dict) and isinstance(attrs.get("label"), str):
-            parts.append(attrs["label"])
+        label = attrs.get("label") if isinstance(attrs, dict) else None
+        if isinstance(label, str):
+            return label
+        return ""
+    if node_type == "hardBreak":
+        return " "
     content = node.get("content")
-    if isinstance(content, list):
-        for child in content:
-            if isinstance(child, dict):
-                _collect_text(child, parts)
+    if not isinstance(content, list):
+        return ""
+    pieces = [_plain_text(child) for child in content if isinstance(child, dict)]
+    if node_type in {"paragraph", "heading", "codeBlock"}:
+        return "".join(pieces)
+    return " ".join(piece for piece in pieces if piece)
 
 
 def top_level_blocks(document: dict[str, Any]) -> list[dict[str, Any]]:
