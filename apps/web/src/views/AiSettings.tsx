@@ -23,7 +23,10 @@ function dollarsToMicros(value: string): number | null {
   const normalized = value.trim().replace(",", ".");
   if (!/^\d+(\.\d{1,6})?$/.test(normalized)) return null;
   const [whole, fraction = ""] = normalized.split(".");
-  return Number(whole) * 1_000_000 + Number(fraction.padEnd(6, "0"));
+  const micros = Number(whole) * 1_000_000 + Number(fraction.padEnd(6, "0"));
+  // Keep in sync with the API bound (1,000,000 USD in micros).
+  if (!Number.isSafeInteger(micros) || micros > 1_000_000_000_000) return null;
+  return micros;
 }
 
 type AiSettingsProps = {

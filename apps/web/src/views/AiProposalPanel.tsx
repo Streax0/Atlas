@@ -8,10 +8,12 @@ import {
   cancelAiRequest,
   getAiRequest,
   getAiSettings,
+  listAiProposals,
   rejectAiProposal,
   startAiProposal,
   undoAiProposal,
 } from "../api";
+import { readAiProposalState, writeAiProposalState } from "../aiProposalState";
 import { Banner } from "../components/Banner";
 import { t } from "../i18n";
 
@@ -51,16 +53,41 @@ export function AiProposalPanel({
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    const stored = readAiProposalState(page.id);
+    const restored =
+      stored.proposal &&
+      (stored.proposal.status === "pending" ||
+        stored.proposal.status === "accepted")
+        ? stored.proposal
+        : null;
+    setOpen(false);
+    setProposal(restored);
+    setRequestId(stored.requestId);
+    setBusy(Boolean(stored.requestId));
+    setError(null);
+    setInstruction("");
     getAiSettings()
       .then(setSettings)
       .catch((err: ApiError) => {
         if (err.code === "unauthenticated") onDenied();
         else setError(err.message || t("state.error"));
       });
-    setOpen(false);
-    setProposal(null);
-    setError(null);
-    setInstruction("");
+    listAiProposals(page.id)
+      .then((result) => {
+        const pending = result.proposals.find(
+          (item) => item.status === "pending",
+        );
+        if (pending) {
+          setProposal(pending);
+          writeAiProposalState(page.id, {
+            requestId: stored.requestId,
+            proposal: pending,
+          });
+        }
+      })
+      .catch((err: ApiError) => {
+        if (err.code === "unauthenticated") onDenied();
+      });
   }, [onDenied, page.id]);
 
   useEffect(() => {
@@ -73,8 +100,13 @@ export function AiProposalPanel({
           window.clearInterval(timer);
           setBusy(false);
           setRequestId(null);
+          writeAiProposalState(page.id, { requestId: null, proposal });
           if (request.status === "completed" && request.proposal) {
             setProposal(request.proposal);
+            writeAiProposalState(page.id, {
+              requestId: null,
+              proposal: request.proposal,
+            });
             return;
           }
           if (request.status === "cancelled") {
@@ -95,7 +127,7 @@ export function AiProposalPanel({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [requestId, onDenied]);
+  }, [requestId, onDenied, page.id, proposal]);
 
   function handleError(err: ApiError) {
     if (err.code === "unauthenticated") {
@@ -116,6 +148,7 @@ export function AiProposalPanel({
     setBusy(true);
     try {
       const started = await startAiProposal(page.id, instruction.trim());
+      writeAiProposalState(page.id, { requestId: started.id, proposal: null });
       setRequestId(started.id);
     } catch (err) {
       setBusy(false);
@@ -205,6 +238,10 @@ export function AiProposalPanel({
                   void acceptAiProposal(proposal.id)
                     .then((result) => {
                       setProposal(result.proposal);
+                      writeAiProposalState(page.id, {
+                        requestId: null,
+                        proposal: result.proposal,
+                      });
                       onPage(result.page);
                     })
                     .catch((err: ApiError) => handleError(err));
@@ -218,7 +255,13 @@ export function AiProposalPanel({
                 disabled={offline}
                 onClick={() => {
                   void rejectAiProposal(proposal.id)
-                    .then(setProposal)
+                    .then((next) => {
+                      setProposal(next);
+                      writeAiProposalState(page.id, {
+                        requestId: null,
+                        proposal: next,
+                      });
+                    })
                     .catch((err: ApiError) => handleError(err));
                 }}
               >
@@ -234,6 +277,10 @@ export function AiProposalPanel({
                 void undoAiProposal(proposal.id)
                   .then((result) => {
                     setProposal(result.proposal);
+                    writeAiProposalState(page.id, {
+                      requestId: null,
+                      proposal: result.proposal,
+                    });
                     onPage(result.page);
                   })
                   .catch((err: ApiError) => handleError(err));

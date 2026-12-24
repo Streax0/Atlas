@@ -57,9 +57,12 @@ JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a
 | PUT | `/api/v1/ai/settings` | session + CSRF | consent, key, optional monthly cap in micros |
 | GET | `/api/v1/ai/usage` | session | caller ledger only; snapshot `gpt-4o-mini-*` is priced; unknown model stores null cost |
 | POST | `/api/v1/ai/proposals` | session + CSRF | 202; 403 when consent is off; no provider call; 429 when a set cap sees spend, an unpriced row, or a request that is still running |
-| GET | `/api/v1/ai/requests/{id}` | session | status and proposal when complete |
-| POST | `/api/v1/ai/requests/{id}/cancel` | session + CSRF | marks a running request for cancel and closes an in-flight provider socket |
+| GET | `/api/v1/ai/proposals?page_id=` | session | newest proposals for one owned page (max 20); 404 for a page the caller does not own |
+| GET | `/api/v1/ai/requests/{id}` | session | status and proposal when complete; a `running` row without a live worker is reconciled to `failed`/`interrupted` |
+| POST | `/api/v1/ai/requests/{id}/cancel` | session + CSRF | sets a persistent `cancel_requested` flag, signals the in-memory event, and closes an in-flight provider socket |
 | GET | `/api/v1/ai/proposals/{id}` | session | diff for the owner |
 | POST | `/api/v1/ai/proposals/{id}/accept` | session + CSRF | writes a new page version; formula, code, and link blocks stay on the page |
 | POST | `/api/v1/ai/proposals/{id}/reject` | session + CSRF | leaves the page unchanged |
 | POST | `/api/v1/ai/proposals/{id}/undo` | session + CSRF | restores the base document as a new version |
+
+The monthly spend cap is soft by at most one request: the start check reads recorded ledger cost, and a request already in flight can finish above the cap by its own cost. Costs are rounded up to whole microdollars, and a cap value above 1,000,000 USD (1e12 micros) is rejected with 422.

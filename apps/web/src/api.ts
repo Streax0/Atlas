@@ -395,6 +395,14 @@ export function cancelAiRequest(
   );
 }
 
+export function listAiProposals(
+  pageId: string,
+): Promise<{ proposals: AiProposal[] }> {
+  return readJson<{ proposals: AiProposal[] }>(
+    `/api/v1/ai/proposals?page_id=${encodeURIComponent(pageId)}`,
+  );
+}
+
 export function acceptAiProposal(
   proposalId: string,
 ): Promise<{ proposal: AiProposal; page: PageDetail }> {
