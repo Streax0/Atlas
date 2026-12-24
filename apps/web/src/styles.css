@@ -667,6 +667,15 @@ button.row-action:hover,
   overflow-x: auto;
 }
 
+.formula-block .katex-display {
+  margin: 0;
+  text-align: left;
+}
+
+.formula-block .katex-display > .katex {
+  text-align: left;
+}
+
 .formula-error {
   color: var(--danger);
   font-size: 0.95rem;

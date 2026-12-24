@@ -7,6 +7,7 @@ import random
 import threading
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
@@ -108,34 +109,250 @@ def save_settings(
     return row
 
 
+@dataclass(frozen=True)
+class _KeptAtom:
+    kind: str
+    node: dict[str, object]
+    token: str
+
+
 def document_keeping_blocks(current: dict[str, object], text: str) -> dict[str, object]:
-    proposed = document_from_text(text)
-    content = current.get("content")
-    kept: list[object] = []
+    atoms = _kept_atoms(current)
+    events, unmatched = _match_atoms(text, atoms)
+    reusable = _reusable_blocks(current)
+    blocks: list[dict[str, object]] = []
+    inline: list[dict[str, object]] = []
+    open_line = False
+
+    def append_paragraph(*, force: bool) -> None:
+        nonlocal inline, open_line
+        content = _trim_inline(inline)
+        inline = []
+        open_line = False
+        if not content and not force:
+            return
+        if content and all(child.get("type") == "text" for child in content):
+            plain = "".join(str(child.get("text", "")) for child in content)
+            kept = _take_reusable(reusable, plain)
+            if kept is not None:
+                blocks.append(kept)
+                return
+        paragraph: dict[str, object] = {"type": "paragraph"}
+        if content:
+            paragraph["content"] = content
+        blocks.append(paragraph)
+
+    for kind, payload in events:
+        if kind == "text" and isinstance(payload, str):
+            lines = payload.split("\n")
+            for index, line in enumerate(lines):
+                if index > 0:
+                    append_paragraph(force=True)
+                    open_line = True
+                if line:
+                    inline.append({"type": "text", "text": line})
+                    open_line = True
+        elif kind == "inline" and isinstance(payload, dict):
+            inline.append(payload)
+            open_line = True
+        elif kind == "block" and isinstance(payload, dict):
+            if inline or open_line:
+                append_paragraph(force=False)
+            blocks.append(payload)
+            open_line = False
+    if inline or open_line:
+        append_paragraph(force=True)
+    for atom in unmatched:
+        if atom.kind == "block":
+            blocks.append(atom.node)
+        else:
+            blocks.append({"type": "paragraph", "content": [atom.node]})
+    if not blocks:
+        blocks.append({"type": "paragraph"})
+    return validate_document({"type": "doc", "content": blocks})
+
+
+def _kept_atoms(document: dict[str, object]) -> list[_KeptAtom]:
+    atoms: list[_KeptAtom] = []
+    content = document.get("content")
     if isinstance(content, list):
         for node in content:
-            if isinstance(node, dict) and not _plain_paragraph(node):
-                kept.append(node)
-    if not kept:
-        return proposed
-    proposed_content = proposed.get("content")
-    merged_content = list(proposed_content) if isinstance(proposed_content, list) else []
-    merged_content.extend(kept)
-    return validate_document({"type": "doc", "content": merged_content})
+            if isinstance(node, dict):
+                _collect_kept_atoms(node, atoms)
+    return atoms
 
 
-def _plain_paragraph(node: dict[str, object]) -> bool:
-    if node.get("type") != "paragraph":
-        return False
-    children = node.get("content")
-    if children is None:
+def _collect_kept_atoms(node: dict[str, object], atoms: list[_KeptAtom]) -> None:
+    node_type = node.get("type")
+    if node_type == "blockMath":
+        latex = _attr_text(node, "latex")
+        if latex:
+            atoms.append(_KeptAtom("block", node, latex))
+        return
+    if node_type == "codeBlock":
+        source = _node_text(node)
+        atoms.append(_KeptAtom("block", node, source if source.strip() else ""))
+        return
+    if node_type == "inlineMath":
+        latex = _attr_text(node, "latex")
+        if latex:
+            atoms.append(_KeptAtom("inline", node, latex))
+        return
+    if node_type == "pageLink":
+        label = _attr_text(node, "label")
+        if label:
+            atoms.append(_KeptAtom("inline", node, label))
+        return
+    content = node.get("content")
+    if isinstance(content, list):
+        for child in content:
+            if isinstance(child, dict):
+                _collect_kept_atoms(child, atoms)
+
+
+def _attr_text(node: dict[str, object], key: str) -> str:
+    attrs = node.get("attrs")
+    if not isinstance(attrs, dict):
+        return ""
+    value = attrs.get(key)
+    return value if isinstance(value, str) else ""
+
+
+def _node_text(node: dict[str, object]) -> str:
+    node_type = node.get("type")
+    if node_type == "text":
+        value = node.get("text")
+        return value if isinstance(value, str) else ""
+    if node_type == "hardBreak":
+        return " "
+    content = node.get("content")
+    if not isinstance(content, list):
+        return ""
+    pieces = [_node_text(child) for child in content if isinstance(child, dict)]
+    if node_type in {"paragraph", "heading", "codeBlock"}:
+        return "".join(pieces)
+    return " ".join(piece for piece in pieces if piece)
+
+
+def _has_inline_atom(node: dict[str, object]) -> bool:
+    node_type = node.get("type")
+    if node_type in {"inlineMath", "pageLink"}:
         return True
-    if not isinstance(children, list):
-        return False
-    for child in children:
-        if not isinstance(child, dict) or child.get("type") not in {"text", "hardBreak"}:
-            return False
-    return True
+    content = node.get("content")
+    if isinstance(content, list):
+        return any(_has_inline_atom(child) for child in content if isinstance(child, dict))
+    return False
+
+
+def _reusable_blocks(current: dict[str, object]) -> dict[str, list[dict[str, object]]]:
+    reusable: dict[str, list[dict[str, object]]] = {}
+    content = current.get("content")
+    if not isinstance(content, list):
+        return reusable
+    for node in content:
+        if not isinstance(node, dict):
+            continue
+        if node.get("type") not in {"paragraph", "heading"} or _has_inline_atom(node):
+            continue
+        plain = _node_text(node).strip()
+        if plain:
+            reusable.setdefault(plain, []).append(node)
+    return reusable
+
+
+def _take_reusable(
+    reusable: dict[str, list[dict[str, object]]], text: str
+) -> dict[str, object] | None:
+    entries = reusable.get(text)
+    if not entries:
+        return None
+    return entries.pop(0)
+
+
+def _trim_inline(inline: list[dict[str, object]]) -> list[dict[str, object]]:
+    content = [
+        dict(child)
+        for child in inline
+        if child.get("type") != "text" or str(child.get("text", "")) != ""
+    ]
+    if content and content[0].get("type") == "text":
+        stripped = str(content[0].get("text", "")).lstrip()
+        if stripped:
+            content[0]["text"] = stripped
+        else:
+            content.pop(0)
+    if content and content[-1].get("type") == "text":
+        stripped = str(content[-1].get("text", "")).rstrip()
+        if stripped:
+            content[-1]["text"] = stripped
+        else:
+            content.pop()
+    return content
+
+
+def _match_atoms(
+    text: str, atoms: list[_KeptAtom]
+) -> tuple[list[tuple[str, object]], list[_KeptAtom]]:
+    used = [False] * len(atoms)
+    raw_events: list[tuple[str, object]] = []
+    cursor = 0
+    while cursor < len(text):
+        best: tuple[int, int, int] | None = None
+        for index, atom in enumerate(atoms):
+            if used[index] or not atom.token:
+                continue
+            position = _find_token(text, atom.token, cursor)
+            if position < 0:
+                continue
+            candidate = (position, -len(atom.token), index)
+            if best is None or candidate < best:
+                best = candidate
+        if best is None:
+            raw_events.append(("text", text[cursor:]))
+            break
+        position, _, index = best
+        if position > cursor:
+            raw_events.append(("text", text[cursor:position]))
+        atom = atoms[index]
+        raw_events.append((atom.kind, atom.node))
+        used[index] = True
+        cursor = position + len(atom.token)
+    events: list[tuple[str, object]] = []
+    for index, (kind, payload) in enumerate(raw_events):
+        if kind != "text":
+            events.append((kind, payload))
+            continue
+        chunk = payload if isinstance(payload, str) else ""
+        if index > 0 and raw_events[index - 1][0] == "block" and chunk.startswith("\n"):
+            chunk = chunk[1:]
+        if (
+            index + 1 < len(raw_events)
+            and raw_events[index + 1][0] == "block"
+            and chunk.endswith("\n")
+        ):
+            chunk = chunk[:-1]
+        if chunk:
+            events.append(("text", chunk))
+    unmatched = [atom for index, atom in enumerate(atoms) if not used[index]]
+    return events, unmatched
+
+
+def _find_token(text: str, token: str, start: int) -> int:
+    position = text.find(token, start)
+    while position >= 0:
+        before = text[position - 1] if position > 0 else ""
+        after_index = position + len(token)
+        after = text[after_index] if after_index < len(text) else ""
+        starts_clean = not _is_word_char(token[0]) or not _is_word_char(before)
+        ends_clean = not _is_word_char(token[-1]) or not _is_word_char(after)
+        if starts_clean and ends_clean:
+            return position
+        position = text.find(token, position + 1)
+    return -1
+
+
+def _is_word_char(char: str) -> bool:
+    return bool(char) and (char.isalnum() or char == "_")
 
 
 def document_from_text(text: str) -> dict[str, object]:

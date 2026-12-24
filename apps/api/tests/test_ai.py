@@ -420,6 +420,229 @@ def test_accept_keeps_formula_and_code_blocks(client: TestClient) -> None:
     assert target_id in kept
 
 
+def test_accept_does_not_duplicate_blocks_when_proposal_keeps_their_text(
+    client: TestClient,
+) -> None:
+    provider = ScriptedProvider()
+
+    def handler(user: str) -> ProviderResult:
+        return ProviderResult(
+            text=json.dumps(
+                {
+                    "title": "Po zmianie",
+                    "text": "Nowy tekst strony.\nWzór x^2 działa\nE=mc^2\nprint(1)\nCel podróży",
+                }
+            ),
+            input_tokens=11,
+            output_tokens=7,
+            model="gpt-4o-mini",
+        )
+
+    provider.handler = handler
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-no-duplicates@example.com")
+    _enable(client)
+    target = client.post("/api/v1/pages", json={"title": "Cel"}, headers=csrf_headers(client))
+    target_id = target.json()["id"]
+    created = client.post("/api/v1/pages", json={"title": "Mieszany"}, headers=csrf_headers(client))
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": "Mieszany",
+            "base_version": 1,
+            "idempotency_key": f"mixed-{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {"type": "paragraph", "content": [{"type": "text", "text": "Pole"}]},
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": "Wzór "},
+                            {"type": "inlineMath", "attrs": {"latex": "x^2"}},
+                            {"type": "text", "text": " działa"},
+                        ],
+                    },
+                    {"type": "blockMath", "attrs": {"latex": "E=mc^2"}},
+                    {
+                        "type": "codeBlock",
+                        "attrs": {"language": "python"},
+                        "content": [{"type": "text", "text": "print(1)"}],
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {
+                                "type": "pageLink",
+                                "attrs": {"pageId": target_id, "label": "Cel podróży"},
+                            }
+                        ],
+                    },
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    proposal = _wait(client, started.json()["id"])["proposal"]
+    assert isinstance(proposal, dict)
+    accepted = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert accepted.status_code == 200, accepted.text
+    page = accepted.json()["page"]
+    blocks = page["content"]["content"]
+    assert [node["type"] for node in blocks] == [
+        "paragraph",
+        "paragraph",
+        "blockMath",
+        "codeBlock",
+        "paragraph",
+    ]
+    assert blocks[0]["content"] == [{"type": "text", "text": "Nowy tekst strony."}]
+    assert [child["type"] for child in blocks[1]["content"]] == ["text", "inlineMath", "text"]
+    assert blocks[1]["content"][1]["attrs"]["latex"] == "x^2"
+    assert blocks[2]["attrs"]["latex"] == "E=mc^2"
+    assert blocks[3]["content"][0]["text"] == "print(1)"
+    link = blocks[4]["content"][0]
+    assert link["type"] == "pageLink"
+    assert link["attrs"]["pageId"] == target_id
+    plain = page["plain_text"]
+    assert plain.count("E=mc^2") == 1
+    assert plain.count("print(1)") == 1
+    assert plain.count("x^2") == 1
+    assert plain.count("Cel podróży") == 1
+    kept = json.dumps(page["content"])
+    assert kept.count(target_id) == 1
+
+
+def test_accept_does_not_leave_an_old_heading_next_to_new_text(client: TestClient) -> None:
+    provider = ScriptedProvider()
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-heading@example.com")
+    _enable(client)
+    created = client.post("/api/v1/pages", json={"title": "Nagłówek"}, headers=csrf_headers(client))
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": "Nagłówek",
+            "base_version": 1,
+            "idempotency_key": f"heading-{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "heading",
+                        "attrs": {"level": 2},
+                        "content": [{"type": "text", "text": "Stary nagłówek"}],
+                    },
+                    {"type": "paragraph", "content": [{"type": "text", "text": "Stary akapit"}]},
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Przepisz"},
+        headers=csrf_headers(client),
+    )
+    proposal = _wait(client, started.json()["id"])["proposal"]
+    assert isinstance(proposal, dict)
+    accepted = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert accepted.status_code == 200, accepted.text
+    page = accepted.json()["page"]
+    assert [node["type"] for node in page["content"]["content"]] == ["paragraph"]
+    assert page["plain_text"] == "Nowy tekst strony."
+    assert "Stary nagłówek" not in json.dumps(page["content"])
+
+
+def test_accept_reuses_unchanged_bold_paragraph_and_heading(client: TestClient) -> None:
+    provider = ScriptedProvider()
+
+    def handler(user: str) -> ProviderResult:
+        return ProviderResult(
+            text=json.dumps(
+                {
+                    "title": "Plan nauki",
+                    "text": "Plan nauki\nWażny fragment.\nNowa wersja.",
+                }
+            ),
+            input_tokens=11,
+            output_tokens=7,
+            model="gpt-4o-mini",
+        )
+
+    provider.handler = handler
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-bold@example.com")
+    _enable(client)
+    created = client.post(
+        "/api/v1/pages", json={"title": "Pogrubienie"}, headers=csrf_headers(client)
+    )
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": "Pogrubienie",
+            "base_version": 1,
+            "idempotency_key": f"bold-{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "heading",
+                        "attrs": {"level": 2},
+                        "content": [{"type": "text", "text": "Plan nauki"}],
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": "Ważny", "marks": [{"type": "bold"}]},
+                            {"type": "text", "text": " fragment."},
+                        ],
+                    },
+                    {"type": "paragraph", "content": [{"type": "text", "text": "Do zmiany."}]},
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    proposal = _wait(client, started.json()["id"])["proposal"]
+    assert isinstance(proposal, dict)
+    accepted = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert accepted.status_code == 200, accepted.text
+    page = accepted.json()["page"]
+    blocks = page["content"]["content"]
+    assert [node["type"] for node in blocks] == ["heading", "paragraph", "paragraph"]
+    assert blocks[0]["content"][0]["text"] == "Plan nauki"
+    assert blocks[1]["content"][0]["marks"] == [{"type": "bold"}]
+    assert blocks[2]["content"][0]["text"] == "Nowa wersja."
+    assert page["plain_text"].count("Plan nauki") == 1
+    assert page["plain_text"] == "Plan nauki Ważny fragment. Nowa wersja."
+
+
 def test_retry_then_success_records_one_ledger_row(client: TestClient) -> None:
     provider = ScriptedProvider()
     provider.failures.append(ProviderError("provider_unavailable", "chwilowo", retryable=True))
