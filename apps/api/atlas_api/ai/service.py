@@ -133,7 +133,7 @@ class _KeptAtom:
 def document_keeping_blocks(current: dict[str, object], text: str) -> dict[str, object]:
     atoms = _kept_atoms(current)
     events, unmatched = _match_atoms(text, atoms)
-    reusable = _reusable_blocks(current)
+    reusable, reusable_atoms = _reusable_blocks(current)
     blocks: list[dict[str, object]] = []
     inline: list[dict[str, object]] = []
     open_line = False
@@ -148,6 +148,12 @@ def document_keeping_blocks(current: dict[str, object], text: str) -> dict[str, 
         if content and all(child.get("type") == "text" for child in content):
             plain = "".join(str(child.get("text", "")) for child in content)
             kept = _take_reusable(reusable, plain)
+            if kept is not None:
+                blocks.append(kept)
+                return
+        elif content:
+            signature = "".join(_signature_inline(child) for child in content)
+            kept = _take_reusable(reusable_atoms, signature)
             if kept is not None:
                 blocks.append(kept)
                 return
@@ -196,6 +202,9 @@ def _kept_atoms(document: dict[str, object]) -> list[_KeptAtom]:
     return atoms
 
 
+_CONTAINER_TYPES = {"bulletList", "orderedList", "blockquote"}
+
+
 def _collect_kept_atoms(node: dict[str, object], atoms: list[_KeptAtom]) -> None:
     node_type = node.get("type")
     if node_type == "blockMath":
@@ -206,6 +215,12 @@ def _collect_kept_atoms(node: dict[str, object], atoms: list[_KeptAtom]) -> None
     if node_type == "codeBlock":
         source = _node_text(node)
         atoms.append(_KeptAtom("block", node, source if source.strip() else ""))
+        return
+    if node_type == "horizontalRule":
+        atoms.append(_KeptAtom("block", node, ""))
+        return
+    if node_type in _CONTAINER_TYPES:
+        atoms.append(_KeptAtom("block", node, _node_text(node).strip()))
         return
     if node_type == "inlineMath":
         latex = _attr_text(node, "latex")
@@ -258,20 +273,52 @@ def _has_inline_atom(node: dict[str, object]) -> bool:
     return False
 
 
-def _reusable_blocks(current: dict[str, object]) -> dict[str, list[dict[str, object]]]:
+def _signature_inline(node: dict[str, object]) -> str:
+    node_type = node.get("type")
+    if node_type == "text":
+        value = node.get("text")
+        return value if isinstance(value, str) else ""
+    if node_type == "hardBreak":
+        return " "
+    if node_type == "inlineMath":
+        return _attr_text(node, "latex")
+    if node_type == "pageLink":
+        return _attr_text(node, "label")
+    content = node.get("content")
+    if isinstance(content, list):
+        return "".join(_signature_inline(child) for child in content if isinstance(child, dict))
+    return ""
+
+
+def _block_signature(node: dict[str, object]) -> str:
+    content = node.get("content")
+    if not isinstance(content, list):
+        return ""
+    return "".join(_signature_inline(child) for child in content if isinstance(child, dict))
+
+
+def _reusable_blocks(
+    current: dict[str, object],
+) -> tuple[dict[str, list[dict[str, object]]], dict[str, list[dict[str, object]]]]:
     reusable: dict[str, list[dict[str, object]]] = {}
+    reusable_atoms: dict[str, list[dict[str, object]]] = {}
     content = current.get("content")
     if not isinstance(content, list):
-        return reusable
+        return reusable, reusable_atoms
     for node in content:
         if not isinstance(node, dict):
             continue
-        if node.get("type") not in {"paragraph", "heading"} or _has_inline_atom(node):
+        if node.get("type") not in {"paragraph", "heading"}:
+            continue
+        if _has_inline_atom(node):
+            signature = _block_signature(node)
+            if signature:
+                reusable_atoms.setdefault(signature, []).append(node)
             continue
         plain = _node_text(node).strip()
         if plain:
             reusable.setdefault(plain, []).append(node)
-    return reusable
+    return reusable, reusable_atoms
 
 
 def _take_reusable(

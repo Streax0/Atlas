@@ -61,7 +61,7 @@ JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a
 | GET | `/api/v1/ai/requests/{id}` | session | status and proposal when complete; a `running` row without a live worker is reconciled to `failed`/`interrupted` |
 | POST | `/api/v1/ai/requests/{id}/cancel` | session + CSRF | sets a persistent `cancel_requested` flag, signals the in-memory event, and closes an in-flight provider socket |
 | GET | `/api/v1/ai/proposals/{id}` | session | diff for the owner |
-| POST | `/api/v1/ai/proposals/{id}/accept` | session + CSRF | writes a new page version; formula, code, and link blocks stay on the page |
+| POST | `/api/v1/ai/proposals/{id}/accept` | session + CSRF | writes a new page version; formula, code, link, list, quote, and rule blocks stay on the page, and unchanged headings/paragraphs keep their type and marks |
 | POST | `/api/v1/ai/proposals/{id}/reject` | session + CSRF | leaves the page unchanged |
 | POST | `/api/v1/ai/proposals/{id}/undo` | session + CSRF | restores the base document as a new version |
 

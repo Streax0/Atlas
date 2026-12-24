@@ -1014,3 +1014,156 @@ def test_price_key_matches_only_dated_snapshots() -> None:
     assert price_key("gpt-4o-mini-transcribe") is None
     assert price_key("unlisted-model") is None
     assert estimate_cost_micros("gpt-4o-mini", 3, 0) == 1
+
+
+def test_accept_keeps_lists_quotes_and_rules(client: TestClient) -> None:
+    provider = ScriptedProvider()
+
+    def handler(user: str) -> ProviderResult:
+        return ProviderResult(
+            text=json.dumps(
+                {"title": "Po zmianie", "text": "Nowy tekst\nPierwszy element\nCytat fragment"}
+            ),
+            input_tokens=11,
+            output_tokens=7,
+            model="gpt-4o-mini",
+        )
+
+    provider.handler = handler
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-containers@example.com")
+    _enable(client)
+    created = client.post("/api/v1/pages", json={"title": "Listy"}, headers=csrf_headers(client))
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": "Listy",
+            "base_version": 1,
+            "idempotency_key": f"containers-{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {"type": "paragraph", "content": [{"type": "text", "text": "Stary wstęp"}]},
+                    {
+                        "type": "bulletList",
+                        "content": [
+                            {
+                                "type": "listItem",
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [{"type": "text", "text": "Pierwszy element"}],
+                                    }
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "type": "blockquote",
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [{"type": "text", "text": "Cytat fragment"}],
+                            }
+                        ],
+                    },
+                    {"type": "horizontalRule"},
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    proposal = _wait(client, started.json()["id"])["proposal"]
+    assert isinstance(proposal, dict)
+    accepted = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert accepted.status_code == 200, accepted.text
+    page = accepted.json()["page"]
+    types = [node["type"] for node in page["content"]["content"]]
+    assert "bulletList" in types
+    assert "blockquote" in types
+    assert "horizontalRule" in types
+    assert types.index("bulletList") < types.index("blockquote")
+    kept = json.dumps(page["content"])
+    assert "Pierwszy element" in kept
+    assert "Cytat fragment" in kept
+
+
+def test_accept_reuses_blocks_with_inline_atoms(client: TestClient) -> None:
+    provider = ScriptedProvider()
+
+    def handler(user: str) -> ProviderResult:
+        return ProviderResult(
+            text=json.dumps({"title": "Po zmianie", "text": "Wzór x^2 działa\nWażny z^3 fragment"}),
+            input_tokens=11,
+            output_tokens=7,
+            model="gpt-4o-mini",
+        )
+
+    provider.handler = handler
+    set_provider_factory(lambda: provider)
+    _register(client, "ai-atomblocks@example.com")
+    _enable(client)
+    created = client.post("/api/v1/pages", json={"title": "Atomy"}, headers=csrf_headers(client))
+    page_id = created.json()["id"]
+    saved = client.put(
+        f"/api/v1/pages/{page_id}",
+        json={
+            "title": "Atomy",
+            "base_version": 1,
+            "idempotency_key": f"atomb{page_id}",
+            "content": {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "heading",
+                        "attrs": {"level": 2},
+                        "content": [
+                            {"type": "text", "text": "Wzór "},
+                            {"type": "inlineMath", "attrs": {"latex": "x^2"}},
+                            {"type": "text", "text": " działa"},
+                        ],
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": "Ważny ", "marks": [{"type": "bold"}]},
+                            {"type": "inlineMath", "attrs": {"latex": "z^3"}},
+                            {"type": "text", "text": " fragment"},
+                        ],
+                    },
+                ],
+            },
+        },
+        headers=csrf_headers(client),
+    )
+    assert saved.status_code == 200, saved.text
+    started = client.post(
+        "/api/v1/ai/proposals",
+        json={"page_id": page_id, "instruction": "Popraw"},
+        headers=csrf_headers(client),
+    )
+    proposal = _wait(client, started.json()["id"])["proposal"]
+    assert isinstance(proposal, dict)
+    accepted = client.post(
+        f"/api/v1/ai/proposals/{proposal['id']}/accept",
+        headers=csrf_headers(client),
+    )
+    assert accepted.status_code == 200, accepted.text
+    page = accepted.json()["page"]
+    blocks = page["content"]["content"]
+    assert [node["type"] for node in blocks] == ["heading", "paragraph"]
+    assert blocks[0]["attrs"]["level"] == 2
+    assert blocks[1]["content"][0]["marks"] == [{"type": "bold"}]
+    kept = json.dumps(page["content"])
+    assert kept.count("x^2") == 1
+    assert kept.count("z^3") == 1
