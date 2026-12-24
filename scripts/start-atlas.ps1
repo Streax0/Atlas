@@ -71,7 +71,15 @@ $web = Start-Process -FilePath "cmd.exe" `
   -WorkingDirectory $WebDir -PassThru -WindowStyle Hidden `
   -RedirectStandardOutput $webOut -RedirectStandardError $webErr
 
-$procs = @($api, $web)
+Write-Host "Uruchamiam workera dokumentow (python -m atlas_api.worker)..."
+$workerOut = Join-Path $env:TEMP "atlas-worker.out.log"
+$workerErr = Join-Path $env:TEMP "atlas-worker.err.log"
+$worker = Start-Process -FilePath $VenvPy `
+  -ArgumentList "-m", "atlas_api.worker" `
+  -WorkingDirectory $ApiDir -PassThru -WindowStyle Hidden `
+  -RedirectStandardOutput $workerOut -RedirectStandardError $workerErr
+
+$procs = @($api, $web, $worker)
 
 try {
   # Czekaj na API /health (max ~90 s).
@@ -102,13 +110,13 @@ try {
   Write-Host "ATLAS dziala:"
   Write-Host "  UI   http://127.0.0.1:5173"
   Write-Host "  API  http://127.0.0.1:8000/health"
-  Write-Host "Logi:  $apiErr , $webErr"
+  Write-Host "Logi:  $apiErr , $webErr , $workerErr"
   Write-Host "Zamknij to okno (Ctrl+C), aby wylaczyc ATLAS."
 
   Start-Process "http://127.0.0.1:5173"
 
   while ($true) {
-    if ($api.HasExited -or $web.HasExited) {
+    if ($api.HasExited -or $web.HasExited -or $worker.HasExited) {
       Write-Host "Ktorys proces sie zakonczyl - zatrzymuje ATLAS."
       break
     }

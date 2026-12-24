@@ -18,6 +18,7 @@ PARSE_JOB_TYPE = "document.parse"
 MAX_ATTEMPTS = 3
 BACKOFF_BASE_SECONDS = 30
 MAX_CHUNK_CHARS = 1800
+STALE_RUNNING_SECONDS = 900
 
 
 @dataclass(frozen=True)
@@ -47,9 +48,49 @@ def claim_next_job(db: Session) -> Job | None:
     return job
 
 
+def reap_stale_jobs(db: Session, *, older_than: datetime | None = None) -> int:
+    """Return `running` jobs whose worker died back to `queued`.
+
+    Jobs at the attempt cap go to `failed_permanent` instead, and their
+    document is marked `failed_permanent` so it does not stay `parsing`.
+    """
+    cutoff = older_than or datetime.now(UTC) - timedelta(seconds=STALE_RUNNING_SECONDS)
+    jobs = db.scalars(
+        select(Job)
+        .where(
+            Job.job_type == PARSE_JOB_TYPE,
+            Job.status == "running",
+            Job.updated_at < cutoff,
+        )
+        .with_for_update(skip_locked=True)
+    ).all()
+    for job in jobs:
+        if job.attempts >= MAX_ATTEMPTS:
+            document = _document_for_job(db, job)
+            if document is not None:
+                _set_status(db, document, "failed_permanent", "worker_lost")
+            _finish_job(job, "failed_permanent", "worker_lost")
+        else:
+            job.status = "queued"
+            job.run_after = datetime.now(UTC)
+            job.last_error = "worker_lost_reaped"
+    return len(jobs)
+
+
+def _document_for_job(db: Session, job: Job) -> Document | None:
+    try:
+        document_id = uuid.UUID(str(job.payload.get("document_id")))
+    except (ValueError, AttributeError):
+        return None
+    return db.get(Document, document_id)
+
+
 def drain_jobs(limit: int = 50) -> int:
     """Claim and process queued parse jobs. Returns the number processed."""
     factory = session_factory()
+    with factory() as db:
+        reap_stale_jobs(db)
+        db.commit()
     processed = 0
     while processed < limit:
         with factory() as db:

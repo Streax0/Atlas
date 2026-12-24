@@ -353,6 +353,55 @@ def _make_job_due(document_id: str) -> None:
         db.commit()
 
 
+def _simulate_dead_worker(document_id: str, attempts: int) -> None:
+    """Job w `running` po zabitym workerze: stary updated_at, obciazone proby."""
+    with session_factory()() as db:
+        db.execute(
+            text(
+                "UPDATE jobs SET status = 'running', attempts = :attempts, "
+                "run_after = now(), updated_at = now() - interval '2 hours' "
+                "WHERE idempotency_key = :key"
+            ),
+            {"attempts": attempts, "key": f"parse-{document_id}"},
+        )
+        db.commit()
+
+
+def test_stale_running_job_is_reaped_and_reprocessed(client: TestClient) -> None:
+    _register(client, "pipe-reaper@example.com")
+    response = _upload(client, "notatki.txt", b"Tresc po reap.")
+    document_id = response.json()["id"]
+    _simulate_dead_worker(document_id, attempts=1)
+    assert _drain() == 1
+    with session_factory()() as db:
+        job = _job(db, document_id)
+        assert job.status == "done"
+        assert job.attempts == 2
+        assert _document(db, document_id).status == "indexed"
+
+
+def test_stale_running_job_at_cap_fails_permanently(client: TestClient) -> None:
+    _register(client, "pipe-reapercap@example.com")
+    response = _upload(client, "notatki.txt", b"Tresc.")
+    document_id = response.json()["id"]
+    _simulate_dead_worker(document_id, attempts=3)
+    assert _drain() == 0
+    with session_factory()() as db:
+        job = _job(db, document_id)
+        assert job.status == "failed_permanent"
+        assert job.last_error == "worker_lost"
+        document = _document(db, document_id)
+        assert document.status == "failed_permanent"
+        assert document.status_detail == "worker_lost"
+        assert _chunks(db, document_id) == []
+
+
+def test_worker_module_is_runnable_entrypoint() -> None:
+    from atlas_api import worker
+
+    assert callable(worker.main)
+
+
 def test_post_parse_failure_uses_retry_budget(client: TestClient, monkeypatch) -> None:
     _register(client, "pipe-budget@example.com")
     response = _upload(client, "notatki.txt", b"Tresc do indeksu.")
