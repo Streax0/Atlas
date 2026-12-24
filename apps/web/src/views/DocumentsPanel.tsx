@@ -5,6 +5,7 @@ import {
   deleteDocument,
   documentDownloadUrl,
   listDocuments,
+  reindexDocument,
   uploadDocument,
 } from "../api";
 import { Banner } from "../components/Banner";
@@ -23,6 +24,12 @@ const ACTIVE_STATUSES = new Set([
   "parsing",
   "ocr",
   "failed_retryable",
+]);
+
+const REINDEXABLE_STATUSES = new Set([
+  "indexed",
+  "needs_review",
+  "failed_permanent",
 ]);
 
 function formatSize(bytes: number): string {
@@ -94,9 +101,20 @@ export function DocumentsPanel({
   }
 
   async function handleDelete(document: DocumentItem) {
+    if (!window.confirm(t("docs.confirmDelete"))) return;
     setError(null);
     try {
       await deleteDocument(document.id);
+      await reload();
+    } catch (err) {
+      handleError(err as ApiError);
+    }
+  }
+
+  async function handleReindex(document: DocumentItem) {
+    setError(null);
+    try {
+      await reindexDocument(document.id);
       await reload();
     } catch (err) {
       handleError(err as ApiError);
@@ -154,6 +172,15 @@ export function DocumentsPanel({
                 <a href={documentDownloadUrl(document.id)}>
                   {t("docs.download")}
                 </a>
+                {REINDEXABLE_STATUSES.has(document.status) ? (
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => void handleReindex(document)}
+                  >
+                    {t("docs.reindex")}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="quiet"

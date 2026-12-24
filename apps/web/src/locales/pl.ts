@@ -172,6 +172,8 @@ export const pl = {
   "docs.empty": "Nie masz jeszcze dokumentów. Prześlij pierwszy plik.",
   "docs.download": "Pobierz",
   "docs.delete": "Usuń",
+  "docs.reindex": "Przetwórz ponownie",
+  "docs.confirmDelete": "Usunąć dokument? Tej operacji nie można cofnąć.",
   "docs.close": "Wróć do stron",
   "docs.status.quarantined": "Oczekuje na przetworzenie",
   "docs.status.queued": "W kolejce",

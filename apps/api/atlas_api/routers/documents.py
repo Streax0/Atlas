@@ -3,10 +3,11 @@ from __future__ import annotations
 import hashlib
 import re
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from atlas_api import filetypes, storage
@@ -90,8 +91,8 @@ async def upload_document(
     filename = (file.filename or "").strip()
     if not filename:
         raise _bad("Podaj nazwę pliku.")
-    data = await file.read()
     max_bytes = get_settings().max_upload_mb * 1024 * 1024
+    data = await file.read(max_bytes + 1)
     if not data:
         raise _bad("Plik jest pusty.")
     if len(data) > max_bytes:
@@ -189,6 +190,60 @@ def download_document(
     )
 
 
+@router.post("/{document_id}/reindex", response_model=DocumentOut)
+def reindex_document(
+    document_id: uuid.UUID,
+    db: Session = Depends(db_session),
+    user: User = Depends(require_user),
+    _: None = Depends(require_csrf),
+) -> DocumentOut:
+    document = _document(db, user, document_id)
+    active = db.scalar(
+        select(Job.id).where(
+            Job.job_type == "document.parse",
+            Job.payload["document_id"].astext == str(document.id),
+            Job.status.in_(["queued", "running"]),
+        )
+    )
+    if active is not None:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "document_busy",
+                "message": "Dokument jest już przetwarzany.",
+            },
+        )
+    from_status = document.status
+    document.document_version += 1
+    document.status = "quarantined"
+    document.status_detail = None
+    document.status_changed_at = datetime.now(UTC)
+    db.execute(
+        text("DELETE FROM document_chunks WHERE document_id = :document_id"),
+        {"document_id": document.id},
+    )
+    db.add(
+        Job(
+            user_id=user.id,
+            job_type="document.parse",
+            payload={"document_id": str(document.id)},
+            idempotency_key=f"parse-{document.id}-v{document.document_version}",
+        )
+    )
+    db.add(
+        DocumentEvent(
+            user_id=user.id,
+            document_id=document.id,
+            from_status=from_status,
+            to_status="quarantined",
+            detail="reindex",
+        )
+    )
+    db.commit()
+    db.refresh(document)
+    return _document_out(document)
+
+
 @router.delete("/{document_id}", response_model=DocumentOut)
 def delete_document(
     document_id: uuid.UUID,
@@ -199,6 +254,12 @@ def delete_document(
     document = _document(db, user, document_id)
     out = _document_out(document)
     storage_key = document.storage_key
+    db.execute(
+        delete(Job).where(
+            Job.job_type == "document.parse",
+            Job.payload["document_id"].astext == str(document.id),
+        )
+    )
     db.delete(document)
     db.commit()
     try:

@@ -10,7 +10,7 @@ class StorageError(RuntimeError):
 
 
 def _root() -> Path:
-    return Path(get_settings().storage_dir)
+    return Path(get_settings().storage_dir).expanduser().resolve()
 
 
 def _path_for(key: str) -> Path:

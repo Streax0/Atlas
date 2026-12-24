@@ -478,6 +478,14 @@ export function deleteDocument(id: string): Promise<DocumentItem> {
   return mutate<DocumentItem>(`/api/v1/documents/${id}`, undefined, "DELETE");
 }
 
+export function reindexDocument(id: string): Promise<DocumentItem> {
+  return mutate<DocumentItem>(
+    `/api/v1/documents/${id}/reindex`,
+    undefined,
+    "POST",
+  );
+}
+
 export function documentDownloadUrl(id: string): string {
   return `/api/v1/documents/${id}/download`;
 }
