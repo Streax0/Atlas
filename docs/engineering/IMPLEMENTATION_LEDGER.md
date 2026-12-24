@@ -91,3 +91,26 @@ What could fail: two tabs share `localStorage`, but each tab now saves its own e
 
 Checked: folder/page/block API, owner denial, idempotent save, conflict, versions, trash, undo, backlinks, one stored page in two folders, search owner filter, formula and code in Chrome, disconnect draft, restart persistence, local CI.
 Not checked: screen-reader speech, remote CI.
+
+## Stage 4 — Dokumenty (w toku)
+
+| ID | Feature | Status | Dowód | Notatki |
+|---|---|---|---|---|
+| AT-DOC-001 | Upload validation | IMPLEMENTED | 2026-12-24 `tests/test_documents.py` + `test_documents_pipeline.py`: sniff MIME, spoofing 422, oversize 413, binarka/brak rozszerzenia 422, limit czytany jako max+1 bajtów | |
+| AT-DOC-005 | Quarantine and original | IMPLEMENTED | 2026-12-24 upload → `quarantined` + job `document.parse`; SHA-256 i storage key w `documents`; download zwraca oryginalne bajty | |
+| AT-DOC-002 | Parse PDF | IMPLEMENTED | 2026-12-24 `test_pdf_pages_become_provenance_chunks`: 2-stronicowy PDF fixture generowany w teście, `page_count=2`, chunki z `page_number`; uszkodzony PDF → `failed_permanent`/`invalid_pdf`; PDF bez warstwy tekstu → `needs_review`; zaszyfrowany → `failed_permanent`/`password_protected` | Retry po crashu workera: job wraca do `queued` z backoffem, max 3 próby |
+| AT-DOC-008 | Parse DOCX | IMPLEMENTED | 2026-12-24 `test_docx_headings_tables_and_paragraphs`: nagłówki, akapity i tabele z python-docx; uszkodzony DOCX → `failed_permanent`/`invalid_docx` | |
+| AT-DOC-009 | Parse TXT and Markdown | IMPLEMENTED | 2026-12-24 TXT i MD parsowane po akapitach; nagłówki MD (`#`…`######`) dają `section`; UTF-8 ścisłe — błędny ciąg → `invalid_text` | |
+| AT-DOC-006 | Chunk provenance | IMPLEMENTED | 2026-12-24 chunki trzymają `document_version`, `page_number`, `section`, `start_offset`/`end_offset`, `parser_version`; FTS `to_tsvector('simple', unaccent(section || ' ' || text))` z GIN | |
+| AT-DOC-007 | Delete clears index | IMPLEMENTED | 2026-12-24 `test_deleted_document_removes_parse_job`: DELETE usuwa wiersz, chunki (CASCADE), job `document.parse` i obiekt w storage | |
+| Reindex | Wersjonowany reparse | IMPLEMENTED | 2026-12-24 `POST /documents/{id}/reindex`: `document_version` +1, kasuje chunki, nowy job `parse-{id}-v{n}`; 409 `document_busy` przy aktywnym jobie; 404 dla obcego użytkownika | |
+
+2026-12-24 Stage 4 slices: S4.1 `fdae362` (upload API + storage FS + migracja 0007 + panel Dokumenty) — review PASS z 6 LOW do backlogu; S4.2/S4.3 `b5ad626` (parsery pypdf 6.1.3 / python-docx 1.2.0, worker `python -m atlas_api.worker` z `FOR UPDATE SKIP LOCKED`, chunki ~1800 znaków z provenance, FTS, reindex, delete sprząta joby, upload limit w pamięci, `storage_dir` absolutny, confirm przy delete w UI). Review-fixes z S4.1 wciągnięte: osierocony job po delete, odczyt pliku do RAM, brak workera, brak confirmu w UI, `storage_dir` względny; osierocone pliki przy błędach storage zostają do reconcile w przyszłym slice. Bramki: `pytest` 86 passed na PostgreSQL (64+22 dokumentów), ruff/mypy czyste, web lint/typecheck/build zielone, alembic downgrade/upgrade 0007 OK. Niezależny review `b5ad626` oczekiwany; query API do FTS odłożone do Stage 5.
+
+## Self-critique Stage 4
+
+What could fail: worker to pojedynczy proces — crash w trakcie joba zostawia status `parsing` do ręcznej naprawy (brak reconciliacji stale `running`). PDF bez tekstu idzie do `needs_review` bez OCR (zakres MVP). Extract tekstu DOCX pomija tekst w polach tekstowych i tekstowa alternatywa obrazków. `unaccent` zakłada instalację rozszerzenia z migracji 0003. Limit 25 MB jest na bajtach żądania, nie na rozpakowanym ZIP DOCX (zip bomb możliwy w teorii — python-docx czyta tylko `word/document.xml`).
+
+Checked: upload/sniff/spoof/oversize, ACL właściciel, delete z plikiem i jobem, TXT/MD/CSV-ish tekst, PDF strony i provenance, DOCX nagłówki/tabele, uszkodzony PDF/DOCX, chroniony PDF, PDF bez tekstu, chunki >1800 znaków, reindex wersji, FTS `@@ plainto_tsquery`, eventy statusów.
+
+Not checked: live worker jako osobny proces (testy wołają `drain_jobs` w procesie testowym), równoległy dostęp wielu workerów (SKIP LOCKED zaimplementowane, nie obciążone), OCR, PDF ze złożonym layoutem, refresh UI po stronie przeglądarki.

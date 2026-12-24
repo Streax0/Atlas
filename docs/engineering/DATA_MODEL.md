@@ -1,6 +1,6 @@
 # Domain/Data Model
 
-Stage 0 entity-level model. ACCEPTED with the plan on 2026-12-18. Stage 1 migrations cover identity and the default workspace. Migration `0005_ai_platform` stores consent, encrypted provider keys, AI requests, the usage ledger, and proposals. Migration `0006_ai_bigint_cancel` widens `monthly_cap_micros`/`cost_micros` to BigInteger (caps above ~$2147 no longer overflow) and adds a persistent `cancel_requested` flag on AI requests.
+Stage 0 entity-level model. ACCEPTED with the plan on 2026-12-18. Stage 1 migrations cover identity and the default workspace. Migration `0005_ai_platform` stores consent, encrypted provider keys, AI requests, the usage ledger, and proposals. Migration `0006_ai_bigint_cancel` widens `monthly_cap_micros`/`cost_micros` to BigInteger (caps above ~$2147 no longer overflow) and adds a persistent `cancel_requested` flag on AI requests. Migration `0007_documents` adds `documents` (owner, workspace, filename, MIME, size, SHA-256, storage key, status, version, parser version, page count, extracted text, status detail), `document_chunks` (document id + version + chunk index unique, page/section, char offsets, text, TSVECTOR `search_vector` with GIN index), `document_events` (status transition audit), and `jobs` (typed, idempotent work queue used by `document.parse`).
 
 ## Domain map
 
