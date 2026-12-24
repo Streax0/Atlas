@@ -1,10 +1,12 @@
 import io
 import itertools
 import zipfile
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
+from atlas_api import documents_pipeline
 from atlas_api.db import session_factory
 from atlas_api.documents_pipeline import drain_jobs
 from atlas_api.models import Document, DocumentChunk, DocumentEvent, Job
@@ -342,6 +344,49 @@ def test_reindex_requires_ownership(client: TestClient) -> None:
     _register(client, "pipe-intruder2@example.com")
     blocked = client.post(f"/api/v1/documents/{document_id}/reindex", headers=csrf_headers(client))
     assert blocked.status_code == 404
+
+
+def _make_job_due(document_id: str) -> None:
+    with session_factory()() as db:
+        job = _job(db, document_id)
+        job.run_after = datetime.now(UTC) - timedelta(seconds=1)
+        db.commit()
+
+
+def test_post_parse_failure_uses_retry_budget(client: TestClient, monkeypatch) -> None:
+    _register(client, "pipe-budget@example.com")
+    response = _upload(client, "notatki.txt", b"Tresc do indeksu.")
+    document_id = response.json()["id"]
+
+    def boom(db, document, spans) -> None:
+        raise RuntimeError("fts blew up")
+
+    monkeypatch.setattr(documents_pipeline, "_replace_chunks", boom)
+
+    assert _drain() == 1
+    with session_factory()() as db:
+        job = _job(db, document_id)
+        assert job.status == "queued"
+        assert job.attempts == 1
+        assert "RuntimeError" in (job.last_error or "")
+        assert _document(db, document_id).status == "failed_retryable"
+
+    _make_job_due(document_id)
+    assert _drain() == 1
+    with session_factory()() as db:
+        job = _job(db, document_id)
+        assert job.status == "queued"
+        assert job.attempts == 2
+
+    _make_job_due(document_id)
+    assert _drain() == 1
+    with session_factory()() as db:
+        job = _job(db, document_id)
+        assert job.status == "failed_permanent"
+        assert job.attempts == 3
+        document = _document(db, document_id)
+        assert document.status == "failed_permanent"
+        assert _chunks(db, document_id) == []
 
 
 def test_deleted_document_removes_parse_job(client: TestClient) -> None:

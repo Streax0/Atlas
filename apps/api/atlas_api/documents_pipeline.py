@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from atlas_api import parsers, storage
 from atlas_api.db import session_factory
@@ -56,10 +56,46 @@ def drain_jobs(limit: int = 50) -> int:
             job = claim_next_job(db)
             if job is None:
                 return processed
-            _process_job(db, job)
+            # Commit the claim separately: a crash or failure while processing
+            # must not roll back the attempt counter.
+            job_id = job.id
             db.commit()
-            processed += 1
+        _run_claimed_job(factory, job_id)
+        processed += 1
     return processed
+
+
+def _run_claimed_job(factory: sessionmaker[Session], job_id: uuid.UUID) -> None:
+    with factory() as db:
+        job = db.get(Job, job_id)
+        if job is None or job.status != "running":
+            return
+        try:
+            _process_job(db, job)
+        except Exception as exc:
+            logger.exception("document_job_failed", extra={"job_id": str(job_id)})
+            db.rollback()
+            _record_job_failure(factory, job_id, exc)
+            return
+        db.commit()
+
+
+def _record_job_failure(factory: sessionmaker[Session], job_id: uuid.UUID, exc: Exception) -> None:
+    message = f"{type(exc).__name__}: {exc}"[:500]
+    with factory() as db:
+        job = db.get(Job, job_id)
+        if job is None:
+            return
+        try:
+            document_id = uuid.UUID(str(job.payload.get("document_id")))
+        except (ValueError, AttributeError):
+            document_id = None
+        document = db.get(Document, document_id) if document_id is not None else None
+        if document is None:
+            _finish_job(job, "failed_permanent", message)
+        else:
+            _retry_or_fail(db, document, job, exc)
+        db.commit()
 
 
 def _process_job(db: Session, job: Job) -> None:
@@ -83,10 +119,6 @@ def _process_job(db: Session, job: Job) -> None:
         parsed = parsers.parse(data, kind, document.mime_type)
     except parsers.ParseError as exc:
         _fail_permanent(db, document, job, exc.detail, exc)
-        return
-    except Exception as exc:
-        logger.exception("document_parse_crashed", extra={"document_id": str(document.id)})
-        _retry_or_fail(db, document, job, exc)
         return
     if not parsed.blocks:
         document.page_count = parsed.page_count

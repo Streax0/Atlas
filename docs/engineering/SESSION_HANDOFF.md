@@ -9,8 +9,8 @@
   - ruff/mypy czyste (30 plików); web lint/typecheck/build/prettier zielone
   - alembic downgrade/upgrade 0007 OK; audit-forbidden i secret-scan clean
 - **Błędy:** brak; znany flaky Windows deadlock w fixture TRUNCATE z Etapu 3 może się powtórzyć.
-- **Commit / hash:** `fdae362` (S4.1), `b5ad626` (S4.2+S4.3) na `cursor/stage-4-documents`; docs commit następuje.
-- **Samokrytyka:** worker to pojedynczy proces — crash w trakcie joba zostawia `parsing` bez reconciliacji; `needs_review` dla PDF bez tekstu czeka na OCR (poza MVP); testy wołają `drain_jobs` w procesie testowym, nie przez żywy `python -m atlas_api.worker`.
+- **Commit / hash:** `fdae362` (S4.1), `b5ad626` (S4.2+S4.3), `55253e3` (Windows launcher), HEAD (review MEDIUM fix) na `cursor/stage-4-documents`; docs commit `512ba89` + aktualizacja po review.
+- **Samokrytyka:** worker to pojedynczy proces — crash w trakcie joba zostawia job `running` bez reconciliacji (attempt już policzony); `needs_review` dla PDF bez tekstu czeka na OCR (poza MVP); testy wołają `drain_jobs` w procesie testowym, nie przez żywy `python -m atlas_api.worker`; reindex race → możliwy 500 zamiast 409 (LOW backlog).
 
 ## NEXT_PROMPT
 
