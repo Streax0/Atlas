@@ -11,7 +11,9 @@ from atlas_api.ai.service import (
     accept_proposal,
     cancel_request,
     config_for,
+    list_proposals,
     proposal_out,
+    reconcile_running,
     reject_proposal,
     save_settings,
     settings_out,
@@ -28,7 +30,7 @@ class SettingsUpdate(BaseModel):
     consent_granted: bool | None = None
     api_key: str | None = Field(default=None, max_length=256)
     clear_key: bool = False
-    monthly_cap_micros: int | None = None
+    monthly_cap_micros: int | None = Field(default=None, ge=0, le=1_000_000_000_000)
 
 
 class ProposalCreate(BaseModel):
@@ -109,6 +111,8 @@ def get_request(
     db: Session = Depends(db_session),
     user: User = Depends(require_user),
 ) -> dict[str, object]:
+    reconcile_running(db, user.id)
+    db.commit()
     row = db.scalar(
         select(AIRequest).where(AIRequest.id == request_id, AIRequest.user_id == user.id)
     )
@@ -141,6 +145,16 @@ def cancel(
 ) -> dict[str, object]:
     row = cancel_request(db, user, request_id)
     return {"id": str(row.id), "status": row.status}
+
+
+@router.get("/proposals")
+def list_proposals_view(
+    page_id: uuid.UUID,
+    db: Session = Depends(db_session),
+    user: User = Depends(require_user),
+) -> dict[str, object]:
+    rows = list_proposals(db, user, page_id)
+    return {"proposals": [proposal_out(row) for row in rows]}
 
 
 @router.get("/proposals/{proposal_id}")

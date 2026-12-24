@@ -11,6 +11,7 @@ ProviderFactory = Callable[[], AIProvider]
 
 _factory: ProviderFactory = OpenAIProvider
 _cancel: dict[uuid.UUID, threading.Event] = {}
+_active: set[uuid.UUID] = set()
 _lock = threading.Lock()
 
 
@@ -32,7 +33,13 @@ def register_cancel(request_id: uuid.UUID) -> threading.Event:
     event = threading.Event()
     with _lock:
         _cancel[request_id] = event
+        _active.add(request_id)
     return event
+
+
+def request_is_active(request_id: uuid.UUID) -> bool:
+    with _lock:
+        return request_id in _active
 
 
 def request_cancel(request_id: uuid.UUID) -> None:
@@ -53,3 +60,4 @@ def cancel_event(request_id: uuid.UUID) -> threading.Event:
 def clear_cancel(request_id: uuid.UUID) -> None:
     with _lock:
         _cancel.pop(request_id, None)
+        _active.discard(request_id)

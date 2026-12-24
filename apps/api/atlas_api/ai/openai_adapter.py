@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import socket
 import threading
 from urllib.parse import urlparse
@@ -62,10 +63,28 @@ class OpenAIProvider:
                 sock = holder["sock"]
                 if sock is None:
                     continue
-                try:
-                    sock.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
+                if os.name == "nt":
+                    # Windows: shutdown()/close() do not wake a recv() blocked
+                    # in another thread while a makefile() reference is open.
+                    # Force-closesocket interrupts it; detach() keeps Python
+                    # from closing the same handle a second time.
+                    try:
+                        import ctypes
+
+                        handle = sock.fileno()
+                        ctypes.WinDLL("ws2_32").closesocket(handle)
+                        sock.detach()
+                    except (OSError, ValueError):
+                        pass
+                else:
+                    try:
+                        sock.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                    try:
+                        sock.close()
+                    except OSError:
+                        pass
                 return
 
         watcher = threading.Thread(target=watch_cancel, daemon=True)
@@ -93,7 +112,10 @@ class OpenAIProvider:
             ) from exc
         finally:
             finished.set()
-            connection.close()
+            try:
+                connection.close()
+            except OSError:
+                pass
         if cancelled():
             raise ProviderError("cancelled", "Żądanie zostało anulowane.", retryable=False)
         if status in {401, 403}:

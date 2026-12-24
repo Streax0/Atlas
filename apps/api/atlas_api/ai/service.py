@@ -12,16 +12,23 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from atlas_api.ai.keys import KeySecretMissing, decrypt_key, encrypt_key, last4
-from atlas_api.ai.provider import PRICE_TABLE_VERSION, ProviderError, estimate_cost_micros
+from atlas_api.ai.provider import (
+    PRICE_TABLE_VERSION,
+    ProviderError,
+    ProviderResult,
+    estimate_cost_micros,
+)
 from atlas_api.ai.runtime import (
     cancel_event,
     clear_cancel,
     current_provider,
     register_cancel,
     request_cancel,
+    request_is_active,
 )
 from atlas_api.config import get_settings
 from atlas_api.db import session_factory
@@ -50,9 +57,16 @@ def config_for(db: Session, user: User, *, lock: bool = False) -> AIProviderConf
         query = query.with_for_update()
     row = db.scalar(query)
     if row is None:
-        row = AIProviderConfig(user_id=user.id, provider="openai", consent_granted=False)
-        db.add(row)
-        db.flush()
+        db.execute(
+            pg_insert(AIProviderConfig)
+            .values(user_id=user.id, provider="openai", consent_granted=False)
+            .on_conflict_do_nothing(index_elements=["user_id", "provider"])
+        )
+        row = db.scalar(query)
+        if row is None:
+            row = AIProviderConfig(user_id=user.id, provider="openai", consent_granted=False)
+            db.add(row)
+            db.flush()
     return row
 
 
@@ -402,7 +416,23 @@ def _month_has_unpriced(db: Session, user_id: uuid.UUID) -> bool:
     return row is not None
 
 
+def reconcile_running(db: Session, user_id: uuid.UUID) -> None:
+    rows = db.scalars(
+        select(AIRequest).where(AIRequest.user_id == user_id, AIRequest.status == "running")
+    ).all()
+    changed = False
+    for row in rows:
+        if not request_is_active(row.id):
+            row.status = "failed"
+            row.error_code = "interrupted"
+            row.finished_at = datetime.now(UTC)
+            changed = True
+    if changed:
+        db.flush()
+
+
 def _has_running_request(db: Session, user_id: uuid.UUID) -> bool:
+    reconcile_running(db, user_id)
     row = db.scalar(
         select(AIRequest.id).where(AIRequest.user_id == user_id, AIRequest.status == "running")
     )
@@ -476,14 +506,32 @@ def start_proposal(db: Session, user: User, page_id: uuid.UUID, instruction: str
 
 
 def cancel_request(db: Session, user: User, request_id: uuid.UUID) -> AIRequest:
+    reconcile_running(db, user.id)
     row = db.scalar(
         select(AIRequest).where(AIRequest.id == request_id, AIRequest.user_id == user.id)
     )
     if row is None:
         raise _error(404, "not_found", "Nie znaleziono żądania.")
     if row.status == "running":
+        row.cancel_requested = True
+        db.commit()
+        db.refresh(row)
         request_cancel(row.id)
     return row
+
+
+def list_proposals(db: Session, user: User, page_id: uuid.UUID) -> list[AIProposal]:
+    page = db.scalar(select(Page).where(Page.id == page_id, Page.user_id == user.id))
+    if page is None or page.deleted_at is not None:
+        raise _error(404, "not_found", "Nie znaleziono strony.")
+    return list(
+        db.scalars(
+            select(AIProposal)
+            .where(AIProposal.user_id == user.id, AIProposal.page_id == page_id)
+            .order_by(AIProposal.created_at.desc())
+            .limit(20)
+        ).all()
+    )
 
 
 def _parse_proposal(text: str) -> tuple[str, str]:
@@ -528,6 +576,38 @@ def _finish(
     db.commit()
 
 
+def _cancelled(db: Session, request: AIRequest | None) -> bool:
+    if request is None:
+        return False
+    if cancel_event(request.id).is_set():
+        return True
+    db.refresh(request, attribute_names=["cancel_requested"])
+    return bool(request.cancel_requested)
+
+
+def _record_usage(
+    db: Session,
+    user_id: uuid.UUID,
+    request: AIRequest,
+    provider_name: str,
+    result: ProviderResult,
+) -> None:
+    db.add(
+        UsageLedger(
+            user_id=user_id,
+            request_id=request.id,
+            provider=provider_name,
+            model=result.model,
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+            cost_micros=estimate_cost_micros(
+                result.model, result.input_tokens, result.output_tokens
+            ),
+            price_table_version=PRICE_TABLE_VERSION,
+        )
+    )
+
+
 def _run_proposal(
     request_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -539,7 +619,6 @@ def _run_proposal(
     instruction: str,
 ) -> None:
     db = session_factory()()
-    event = cancel_event(request_id)
     settings = get_settings()
     try:
         request = db.get(AIRequest, request_id)
@@ -548,7 +627,10 @@ def _run_proposal(
                 AIProviderConfig.user_id == user_id, AIProviderConfig.provider == "openai"
             )
         )
-        if request is None or config is None or not config.key_ciphertext:
+        if request is None:
+            return
+        if config is None or not config.key_ciphertext:
+            _finish(db, request, status="failed", error_code="key_required")
             return
         if not config.consent_granted:
             _finish(db, request, status="failed", error_code="consent_required")
@@ -572,7 +654,7 @@ def _run_proposal(
         result = None
         last_error: ProviderError | None = None
         for attempt in range(attempts):
-            if event.is_set():
+            if _cancelled(db, request):
                 _finish(db, request, status="cancelled", error_code="cancelled")
                 return
             try:
@@ -582,7 +664,7 @@ def _run_proposal(
                     system=SYSTEM_PROMPT,
                     user=user_prompt,
                     timeout=settings.ai_timeout_seconds,
-                    cancelled=event.is_set,
+                    cancelled=lambda: _cancelled(db, request),
                 )
                 break
             except ProviderError as exc:
@@ -592,16 +674,45 @@ def _run_proposal(
                 delay = (settings.ai_retry_backoff_ms / 1000) * (2**attempt)
                 delay += random.random() * (settings.ai_retry_backoff_ms / 1000)
                 time.sleep(delay)
-        if event.is_set() or (last_error is not None and last_error.code == "cancelled"):
-            _finish(db, request, status="cancelled", error_code="cancelled")
-            return
         if result is None:
+            if _cancelled(db, request) or (
+                last_error is not None and last_error.code == "cancelled"
+            ):
+                _finish(db, request, status="cancelled", error_code="cancelled")
+                return
             code = last_error.code if last_error is not None else "provider_unavailable"
             status = "timeout" if code == "provider_timeout" else "failed"
             _finish(db, request, status=status, error_code=code)
             logger.info("ai_request_failed", extra={"request_id": str(request_id), "code": code})
             return
-        title, proposed_text = _parse_proposal(result.text)
+        _record_usage(db, user_id, request, provider.name, result)
+        request.model = result.model
+        if _cancelled(db, request):
+            _finish(
+                db,
+                request,
+                status="cancelled",
+                error_code="cancelled",
+                input_tokens=result.input_tokens,
+                output_tokens=result.output_tokens,
+            )
+            return
+        try:
+            title, proposed_text = _parse_proposal(result.text)
+        except ProviderError as exc:
+            _finish(
+                db,
+                request,
+                status="failed",
+                error_code=exc.code,
+                input_tokens=result.input_tokens,
+                output_tokens=result.output_tokens,
+            )
+            logger.info(
+                "ai_request_failed",
+                extra={"request_id": str(request_id), "code": exc.code},
+            )
+            return
         content = document_keeping_blocks(base_content, proposed_text)
         proposal = AIProposal(
             user_id=user_id,
@@ -619,21 +730,6 @@ def _run_proposal(
             model=result.model,
         )
         db.add(proposal)
-        db.add(
-            UsageLedger(
-                user_id=user_id,
-                request_id=request.id,
-                provider=provider.name,
-                model=result.model,
-                input_tokens=result.input_tokens,
-                output_tokens=result.output_tokens,
-                cost_micros=estimate_cost_micros(
-                    result.model, result.input_tokens, result.output_tokens
-                ),
-                price_table_version=PRICE_TABLE_VERSION,
-            )
-        )
-        request.model = result.model
         _finish(
             db,
             request,

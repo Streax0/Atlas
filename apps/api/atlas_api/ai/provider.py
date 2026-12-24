@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
@@ -53,11 +54,15 @@ _PRICE_MICROS_PER_TOKEN = {
 }
 
 
+_SNAPSHOT_RE = re.compile(r"gpt-4o-mini-\d{4}-\d{2}-\d{2}")
+
+
 def price_key(model: str) -> str | None:
     if model in _PRICE_MICROS_PER_TOKEN:
         return model
-    # OpenAI returns a dated snapshot for the gpt-4o-mini alias.
-    if model.startswith("gpt-4o-mini-"):
+    # OpenAI returns a dated snapshot for the gpt-4o-mini alias; other
+    # suffixed models (tts, audio, transcribe) have different pricing.
+    if _SNAPSHOT_RE.fullmatch(model):
         return "gpt-4o-mini"
     return None
 
@@ -68,4 +73,5 @@ def estimate_cost_micros(model: str, input_tokens: int, output_tokens: int) -> i
         return None
     prices = _PRICE_MICROS_PER_TOKEN[key]
     input_price, output_price = prices
-    return (input_tokens * input_price + output_tokens * output_price) // 1_000_000
+    micros = input_tokens * input_price + output_tokens * output_price
+    return -(-micros // 1_000_000)
