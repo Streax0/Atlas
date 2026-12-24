@@ -13,7 +13,7 @@ from atlas_api.config import get_settings
 from atlas_api.db import database_ready
 from atlas_api.errors import http_exception_handler, validation_exception_handler
 from atlas_api.logging_setup import configure_logging
-from atlas_api.routers import ai, auth, notebook, workspaces
+from atlas_api.routers import ai, auth, documents, notebook, workspaces
 
 configure_logging()
 logger = logging.getLogger("atlas.api")
@@ -25,7 +25,9 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         request.state.request_id = request_id
         started = time.perf_counter()
         length = request.headers.get("content-length")
-        if length and length.isdigit() and int(length) > 1_048_576:
+        upload_path = request.url.path.startswith("/api/v1/documents")
+        limit = (get_settings().max_upload_mb + 1) * 1_048_576 if upload_path else 1_048_576
+        if length and length.isdigit() and int(length) > limit:
             return JSONResponse(
                 status_code=413,
                 content={
@@ -96,6 +98,7 @@ def create_app() -> FastAPI:
     app.include_router(workspaces.router)
     app.include_router(notebook.router)
     app.include_router(ai.router)
+    app.include_router(documents.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str]:

@@ -453,6 +453,82 @@ button.row-action:hover,
   border-radius: 8px;
 }
 
+.documents,
+.documents-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 42rem;
+}
+
+.documents-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.documents-head h2 {
+  margin: 0;
+}
+
+.document-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.document-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: baseline;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.document-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.document-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.document-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.document-actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.status {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.status-indexed {
+  color: var(--link);
+}
+
+.status-failed_permanent,
+.status-failed_retryable {
+  color: var(--danger);
+}
+
 .sidebar-foot {
   margin-top: auto;
   padding-top: 0.8rem;
