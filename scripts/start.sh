@@ -14,6 +14,7 @@ fi
 export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://atlas:atlas_dev_only@127.0.0.1:5432/atlas}"
 export ATLAS_ENV="${ATLAS_ENV:-development}"
 export ATLAS_COOKIE_SECURE="${ATLAS_COOKIE_SECURE:-false}"
+export ATLAS_AI_KEY_SECRET="${ATLAS_AI_KEY_SECRET:-development-only-ai-key-secret}"
 
 API_DIR="$ROOT/apps/api"
 WEB_DIR="$ROOT/apps/web"

@@ -1,22 +1,22 @@
 # Session Handoff
 
-- **Data / sesja:** 2026-12-18 Stage 2 notes layout
-- **Etap i slice:** Stage 2 layout on the Stage 2 branch. Stage 1 remains open. Stage 3 not started. PR 1 and PR 2 are not merged.
-- **Wymagania:** AT-WS-001 through AT-WS-012 were VERIFIED on `29fdca6`. The current layout needs a fresh review before those rows are treated as current. Screen reader UNVERIFIED. Remote CI UNVERIFIED.
-- **Pliki:** `apps/web/src/views/WorkspaceView.tsx`, `PageEditor.tsx`, `styles.css`, `apps/api/atlas_api/documents.py`
+- **Data / sesja:** 2026-12-18 polish przed Stage 4
+- **Etap i slice:** Stage 3 on `cursor/stage-3-ai-0a08`. Review of `66f4053` passed with notes. Stage 3 is not closed.
+- **Wymagania:** AT-AI-008 zostaje UNVERIFIED. AT-AI-004 i AT-AI-009 zostają odłożone.
+- **Poprawki:** Edytor nie ma niebieskiej ramki. Powierzchnia pisania idzie za treścią, a fokus zostawia cienki pasek po lewej. Przyciski bloku są ikonami. Podgląd propozycji jest opisany jako tekst do wysłania i może pokazać źródło formuły oraz kodu. Akceptacja zostawia formułę, kod, odnośnik, listy, cytaty i separatory; zwykłe akapity i nagłówki bez zmian zachowują typ i formatowanie. Żądania AI domykają się na każdej ścieżce, anulowanie jest trwałe, a koszt leci do ledgera przy każdej odpowiedzi providera. Przy ustawionym limicie drugie równoległe żądanie dostaje 429, dopóki pierwsze trwa.
 - **Komendy i wyniki:**
-  - Browser: login, sidebar tree, slash Escape removes `/`, bold click, `E=mc^2` rendered, invalid formula showed `Nie udało się wyświetlić formuły.`, code block `print(1)`, page link opened the target page, search hit for `Drugi akapit` after bold, page menu under the actions, narrow 390px page list hides the editor until a page is chosen
-  - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stage2/modern-*.png`
-  - `./scripts/ci.sh` → `ci.sh: green`, 34 passed
-- **Błędy:** none in the layout browser pass. Origin CI still unverified. Orca speech was not observed.
-- **Commit / hash:** this handoff is written with the layout commit.
-- **Samokrytyka:** search snippets still include formula source, because the plain-text projection stores LaTeX. The page itself shows an error for an invalid formula. Pages saved before the plain-text fix keep the old spaced text until the next save. `stage-2-done` still points at `6d28c1b`.
+  - `./scripts/ci.sh` → `ci.sh: green`, 52 passed
+  - `pytest` (PostgreSQL) → 64 passed; ruff/mypy zielone; web lint/typecheck/build zielone
+  - Browser: desktop 1280 i 390px, zgoda wyłączona
+  - Screenshots: `/cursor/stores/bc-0158c268-1b50-4391-bbaa-62255e2c4c01/media/stages-1-3-polish/`
+- **Błędy:** live OpenAI was not called. No API key was requested or used. Testy AI na Windowsie potrafią mieć deadlocki przy TRUNCATE w fixture — przepadły raz, przy powtórce 64/64 zielone.
+- **Commit / hash:** `c062b09` na `cursor/stage-3-ai-0a08` (po `bfb8253`, `0be555b`).
+- **Samokrytyka:** bloki strukturalne pasujące do tekstu propozycji wracają na swoje miejsce, a niepasujące trafiają na koniec dokumentu — treść zostaje, ale kolejność może się zmienić.
 
 ## NEXT_PROMPT
 
 ```
-Cel: Niezależny przegląd aktualnego układu na cursor/stage-2-workspace-0a08.
-Nie scalaj PR 1 ani PR 2 i nie zaczynaj Etapu 3, dopóki ten przegląd nie ma otwartego findingu critical albo high.
-Potem scal PR 1, potem PR 2, bez force. Jeśli merge jest zablokowany, zatrzymaj się i podaj dokładny blocker.
-Nie taguj stage-1-done. Remote CI zostaje UNVERIFIED.
+Cel: Świeży niezależny przegląd HEAD gałęzi cursor/stage-3-ai-0a08 w Streax0/Atlas po poprawkach z review (commity bfb8253, 0be555b, c062b09).
+Nie taguj stage-3-done, nie scalaj PR 1 i nie zaczynaj Stage 4.
+AT-AI-008 zostaje UNVERIFIED: nie proś o klucz i nie wysyłaj danych do OpenAI.
 ```
