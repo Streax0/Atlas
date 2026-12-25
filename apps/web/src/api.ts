@@ -431,3 +431,61 @@ export function placePage(
     folder_id: folderId,
   });
 }
+
+export type DocumentItem = {
+  id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  sha256: string;
+  status: string;
+  document_version: number;
+  page_count: number | null;
+  status_detail: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DocumentDetail = DocumentItem & {
+  extracted_text: string | null;
+};
+
+export function listDocuments(): Promise<DocumentItem[]> {
+  return readJson<DocumentItem[]>("/api/v1/documents");
+}
+
+export function getDocument(id: string): Promise<DocumentDetail> {
+  return readJson<DocumentDetail>(`/api/v1/documents/${id}`);
+}
+
+export async function uploadDocument(file: File): Promise<DocumentItem> {
+  const csrf = (await ensureCsrf()) || readCookie("atlas_csrf");
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch("/api/v1/documents", {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-CSRF-Token": csrf ?? "" },
+    body: form,
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as DocumentItem;
+}
+
+export function deleteDocument(id: string): Promise<DocumentItem> {
+  return mutate<DocumentItem>(`/api/v1/documents/${id}`, undefined, "DELETE");
+}
+
+export function reindexDocument(id: string): Promise<DocumentItem> {
+  return mutate<DocumentItem>(
+    `/api/v1/documents/${id}/reindex`,
+    undefined,
+    "POST",
+  );
+}
+
+export function documentDownloadUrl(id: string): string {
+  return `/api/v1/documents/${id}/download`;
+}

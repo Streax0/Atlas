@@ -1,5 +1,6 @@
 import os
 import subprocess
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -18,6 +19,8 @@ os.environ.setdefault("ATLAS_AI_KEY_SECRET", "test-only-ai-key-secret")
 os.environ.setdefault("ATLAS_AI_TIMEOUT_SECONDS", "2")
 os.environ.setdefault("ATLAS_AI_RETRY_BACKOFF_MS", "0")
 os.environ.setdefault("ATLAS_AI_MAX_REQUESTS_PER_MINUTE", "10")
+os.environ.setdefault("ATLAS_MAX_UPLOAD_MB", "1")
+os.environ.setdefault("ATLAS_STORAGE_DIR", tempfile.mkdtemp(prefix="atlas-test-storage-"))
 
 from atlas_api.ai.runtime import reset_provider_factory
 from atlas_api.db import get_engine, reset_engine
@@ -46,7 +49,7 @@ def client(migrated_database: None) -> Iterator[TestClient]:
     with engine.begin() as connection:
         connection.execute(
             text(
-                "TRUNCATE ai_proposals, usage_ledger, ai_requests, ai_provider_configs, page_save_receipts, page_placements, page_links, page_versions, blocks, pages, folders, csrf_challenges, audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
+                "TRUNCATE document_events, document_chunks, documents, jobs, ai_proposals, usage_ledger, ai_requests, ai_provider_configs, page_save_receipts, page_placements, page_links, page_versions, blocks, pages, folders, csrf_challenges, audit_events, workspaces, sessions, login_throttles, users RESTART IDENTITY CASCADE"
             )
         )
     reset_provider_factory()

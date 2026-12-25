@@ -66,3 +66,16 @@ JSON bodies larger than 1048576 bytes return 413. The limit rose in Stage 2 so a
 | POST | `/api/v1/ai/proposals/{id}/undo` | session + CSRF | restores the base document as a new version |
 
 The monthly spend cap is soft by at most one request: the start check reads recorded ledger cost, and a request already in flight can finish above the cap by its own cost. Costs are rounded up to whole microdollars, and a cap value above 1,000,000 USD (1e12 micros) is rejected with 422.
+
+## Stage 4 endpoints
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/api/v1/documents` | session + CSRF | multipart upload; content sniff (PDF/DOCX/TXT/MD), extension must match, 25 MB cap (`ATLAS_MAX_UPLOAD_MB`), SHA-256 stored, status `quarantined`, enqueues `document.parse` job |
+| GET | `/api/v1/documents` | session | caller documents, newest first, max 200; `deleted` rows hidden |
+| GET | `/api/v1/documents/{id}` | session | detail incl. `extracted_text`; 404 for other users |
+| GET | `/api/v1/documents/{id}/download` | session | original bytes with `nosniff`; 404 for other users |
+| POST | `/api/v1/documents/{id}/reindex` | session + CSRF | bumps `document_version`, clears chunks, re-queues parse; 409 `document_busy` while a parse job is queued/running |
+| DELETE | `/api/v1/documents/{id}` | session + CSRF | removes row (chunks cascade), queued parse jobs, and the stored object |
+
+Document statuses: `quarantined → parsing → indexed`; side states `needs_review` (no text layer), `failed_retryable`, `failed_permanent` (corrupt, spoofed content already rejected at upload, password-protected PDF, worker lost), `deleted`. The parse worker is `python -m atlas_api.worker` (started by `scripts/start.sh` and `scripts/start-atlas.ps1`); jobs are claimed `FOR UPDATE SKIP LOCKED` with up to 3 attempts and exponential backoff, and `running` jobs older than 15 minutes are reaped back to `queued` (or `failed_permanent` at the attempt cap). Chunk FTS uses `to_tsvector('simple', unaccent(section || ' ' || text))`; the query API is deferred to Stage 5.

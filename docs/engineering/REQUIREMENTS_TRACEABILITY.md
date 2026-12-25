@@ -48,13 +48,13 @@ Epic map: each pack ID is the parent. Atomic children keep the same domain.
 | AT-AI-010 | AT-AI-001 | Request and spend limits | configured rate/spend limit blocks a new call and writes no silent overage; user cap stays blank until set | T-AI-010 | 3 | M | IMPLEMENTED |
 | AT-AI-004 | AT-AI-004 | Extra provider adapters | Gemini, Anthropic, and Ollama each implement the same provider interface | T-AI-004 | 3+ | L | NOT STARTED |
 | AT-AI-009 | AT-AI-004 | Routing by cost/quality/speed | chosen route is recorded with the reason; user can override | T-AI-009 | 3+ | L | NOT STARTED |
-| AT-DOC-001 | AT-DOC-001 | Upload validation | content MIME sniff; oversize rejected; other user cannot upload into A | T-DOC-001 | 4 | M | NOT STARTED |
-| AT-DOC-005 | AT-DOC-001 | Quarantine and original | file stays quarantined until accept; original bytes unchanged | T-DOC-005 | 4 | M | NOT STARTED |
-| AT-DOC-002 | AT-DOC-002 | Parse PDF | good and corrupt PDF fixtures; page numbers kept; retry after worker crash | T-DOC-002 | 4 | M | NOT STARTED |
-| AT-DOC-008 | AT-DOC-002 | Parse DOCX | good and corrupt DOCX fixtures; headings/tables kept where present | T-DOC-008 | 4 | M | NOT STARTED |
-| AT-DOC-009 | AT-DOC-002 | Parse TXT and Markdown | UTF-8 text indexed; invalid encoding fails explicitly | T-DOC-009 | 4 | M | NOT STARTED |
-| AT-DOC-006 | AT-DOC-002 | Chunk provenance | each chunk stores document, version, page/section, offsets | T-DOC-006 | 4 | M | NOT STARTED |
-| AT-DOC-007 | AT-DOC-002 | Delete clears index | deleting a document removes chunks and FTS rows | T-DOC-007 | 4 | M | NOT STARTED |
+| AT-DOC-001 | AT-DOC-001 | Upload validation | content MIME sniff; oversize rejected; other user cannot upload into A | T-DOC-001 | 4 | M | IMPLEMENTED |
+| AT-DOC-005 | AT-DOC-001 | Quarantine and original | file stays quarantined until accept; original bytes unchanged | T-DOC-005 | 4 | M | IMPLEMENTED |
+| AT-DOC-002 | AT-DOC-002 | Parse PDF | good and corrupt PDF fixtures; page numbers kept; retry after worker crash | T-DOC-002 | 4 | M | IMPLEMENTED |
+| AT-DOC-008 | AT-DOC-002 | Parse DOCX | good and corrupt DOCX fixtures; headings/tables kept where present | T-DOC-008 | 4 | M | IMPLEMENTED |
+| AT-DOC-009 | AT-DOC-002 | Parse TXT and Markdown | UTF-8 text indexed; invalid encoding fails explicitly | T-DOC-009 | 4 | M | IMPLEMENTED |
+| AT-DOC-006 | AT-DOC-002 | Chunk provenance | each chunk stores document, version, page/section, offsets | T-DOC-006 | 4 | M | IMPLEMENTED |
+| AT-DOC-007 | AT-DOC-002 | Delete clears index | deleting a document removes chunks and FTS rows | T-DOC-007 | 4 | M | IMPLEMENTED |
 | AT-DOC-003 | AT-DOC-003 | OCR text extract | local OCR writes extracted text for a scan fixture | T-DOC-003 | 4 | L | NOT STARTED |
 | AT-DOC-013 | AT-DOC-003 | OCR confidence review | low confidence sets `needs_review`; original scan kept | T-DOC-013 | 4 | L | NOT STARTED |
 | AT-DOC-004 | AT-DOC-004 | PPTX parse | slide text extracted with slide numbers | T-DOC-004 | 4 | L | NOT STARTED |

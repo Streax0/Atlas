@@ -36,6 +36,7 @@ fi
 cleanup() {
   if [[ -n "${API_PID:-}" ]]; then kill "$API_PID" 2>/dev/null || true; fi
   if [[ -n "${WEB_PID:-}" ]]; then kill "$WEB_PID" 2>/dev/null || true; fi
+  if [[ -n "${WORKER_PID:-}" ]]; then kill "$WORKER_PID" 2>/dev/null || true; fi
 }
 trap cleanup EXIT INT TERM
 
@@ -51,6 +52,15 @@ API_PID=$!
   npm run dev
 ) &
 WEB_PID=$!
+
+(
+  cd "$API_DIR"
+  DATABASE_URL="$DATABASE_URL" ATLAS_ENV="$ATLAS_ENV" ATLAS_COOKIE_SECURE="$ATLAS_COOKIE_SECURE" \
+    "$VENV/bin/python" -m atlas_api.worker
+) &
+WORKER_PID=$!
+
+echo "ATLAS worker started"
 
 echo "ATLAS API  http://127.0.0.1:8000/health"
 echo "ATLAS UI   http://127.0.0.1:5173"

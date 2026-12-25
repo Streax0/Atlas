@@ -143,3 +143,21 @@ class SearchOut(BaseModel):
 class TrashOut(BaseModel):
     folders: list[FolderOut]
     pages: list[PageSummary]
+
+
+class DocumentOut(BaseModel):
+    id: UUID
+    filename: str
+    mime_type: str
+    size_bytes: int
+    sha256: str
+    status: str
+    document_version: int
+    page_count: int | None
+    status_detail: str | None
+    created_at: str
+    updated_at: str
+
+
+class DocumentDetail(DocumentOut):
+    extracted_text: str | None

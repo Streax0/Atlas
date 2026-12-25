@@ -56,8 +56,13 @@ export function AuthForm({ mode, offline, onSwitch, onSubmit }: AuthFormProps) {
         setFormError(t("error.throttled"));
       } else if (apiError.code === "invalid_credentials") {
         setFormError(t("error.generic"));
+      } else if (!apiError.code || apiError.code === "http_error") {
+        // fetch odrzucony (brak API) albo nieparsowalna odpowiedz.
+        setFormError(t("error.requestFailed"));
       } else {
-        setFormError(t("state.error"));
+        // Serwer zwrocil kodowany blad (email_taken, validation_error,
+        // csrf_rejected, internal_error) - pokaz jego komunikat.
+        setFormError(apiError.message || t("state.error"));
       }
     } finally {
       setProcessing(false);

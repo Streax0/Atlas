@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     ai_max_requests_per_minute: int = Field(default=10, alias="ATLAS_AI_MAX_REQUESTS_PER_MINUTE")
     openai_model: str = Field(default="gpt-4o-mini", alias="ATLAS_OPENAI_MODEL")
     openai_base_url: str = Field(default="https://api.openai.com/v1", alias="ATLAS_OPENAI_BASE_URL")
+    storage_dir: str = Field(default=".atlas-storage", alias="ATLAS_STORAGE_DIR")
+    max_upload_mb: int = Field(default=25, alias="ATLAS_MAX_UPLOAD_MB")
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -28,6 +28,7 @@ import { Field } from "../components/Field";
 import { ThemeSwitch } from "../components/ThemeSwitch";
 import { t } from "../i18n";
 import { AiSettings } from "./AiSettings";
+import { DocumentsPanel } from "./DocumentsPanel";
 import { PageEditor } from "./PageEditor";
 
 type WorkspaceViewProps = {
@@ -68,6 +69,7 @@ export function WorkspaceView({
     name: string;
   } | null>(null);
   const [showAi, setShowAi] = useState(false);
+  const [showDocs, setShowDocs] = useState(false);
 
   const handleError = useCallback(
     (err: ApiError) => {
@@ -205,6 +207,7 @@ export function WorkspaceView({
 
   function openPage(pageId: string) {
     setShowAi(false);
+    setShowDocs(false);
     setSelectedPage(pageId);
     setSidebarOpen(false);
     setMenuId(null);
@@ -679,7 +682,22 @@ export function WorkspaceView({
             type="button"
             className="quiet"
             onClick={() => {
+              setShowDocs(true);
+              setShowAi(false);
+              setSearch(null);
+              setSearchError(null);
+              setShowTrash(false);
+              setSidebarOpen(false);
+            }}
+          >
+            {t("docs.open")}
+          </button>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
               setShowAi(true);
+              setShowDocs(false);
               setSearch(null);
               setSearchError(null);
               setShowTrash(false);
@@ -710,7 +728,14 @@ export function WorkspaceView({
             onClose={() => setShowAi(false)}
           />
         ) : null}
-        {!loading && workspace && !showAi ? (
+        {!loading && workspace && showDocs ? (
+          <DocumentsPanel
+            offline={offline}
+            onDenied={onDenied}
+            onClose={() => setShowDocs(false)}
+          />
+        ) : null}
+        {!loading && workspace && !showAi && !showDocs ? (
           selectedPage && tree ? (
             <PageEditor
               pageId={selectedPage}
